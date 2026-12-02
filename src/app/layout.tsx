@@ -4,6 +4,7 @@ import "./globals.css";
 import { Header } from "../components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { MobileBar } from "@/components/layout/MobileBar";
+import { SiteChrome } from "@/components/layout/SiteChrome";
 import { siteConfig } from "@/lib/config";
 
 const saira = Saira({
@@ -58,12 +59,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(orgSchema) }}
         />
-        <Header />
-        <main id="main" tabIndex={-1}>
+        <SiteChrome header={<Header />} footer={<Footer />} mobileBar={<MobileBar />}>
           {children}
-        </main>
-        <Footer />
-        <MobileBar />
+        </SiteChrome>
       </body>
     </html>
   );
