@@ -21,10 +21,26 @@ export function BlogBrowser() {
       try {
         const remote = await fetchBlogs();
         if (!cancelled && Array.isArray(remote) && remote.length > 0) {
-          const mapped: AdminBlogPost[] = remote.map((b) => ({
-            ...b,
-            id: b._id || b.id || b.slug,
-          }));
+          const seededList = seedDefaultBlogs();
+          const mapped: AdminBlogPost[] = remote.map((b) => {
+            const seeded = seededList.find((s) => s.slug === b.slug);
+            const hasMedia =
+              Array.isArray(b.content) &&
+              b.content.some(
+                (blk) => blk.type === "image" || blk.type === "slideshow"
+              );
+            const useSeededContent =
+              seeded &&
+              !hasMedia &&
+              (!Array.isArray(b.content) ||
+                (b.content.length <= 1 &&
+                  seeded.content.length > b.content.length));
+            return {
+              ...b,
+              id: b._id || b.id || b.slug,
+              content: useSeededContent ? seeded.content : b.content,
+            };
+          });
           setPosts(mapped);
           saveStoredBlogs(mapped);
           return;

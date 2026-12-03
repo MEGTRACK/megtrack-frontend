@@ -41,7 +41,7 @@ function renderBlock(block: AdminBlogBlock, idx: number) {
       const hasImage = block.src && block.layout && block.layout !== "none";
       if (!hasImage) {
         return (
-          <p key={idx} className="mb-5 whitespace-pre-line">
+          <p key={idx} className="mb-5 max-w-none whitespace-pre-line">
             {block.text}
           </p>
         );
@@ -200,7 +200,23 @@ export function BlogPostClient({ slug }: { slug: string }) {
       try {
         const remote = await fetchBlogBySlug(slug);
         if (!cancelled && remote) {
-          setPost({ ...remote, id: remote._id || remote.id || remote.slug });
+          const seeded = seedDefaultBlogs().find((b) => b.slug === slug);
+          const hasMedia =
+            Array.isArray(remote.content) &&
+            remote.content.some(
+              (blk) => blk.type === "image" || blk.type === "slideshow"
+            );
+          const useSeededContent =
+            seeded &&
+            !hasMedia &&
+            (!Array.isArray(remote.content) ||
+              (remote.content.length <= 1 &&
+                seeded.content.length > remote.content.length));
+          setPost({
+            ...remote,
+            id: remote._id || remote.id || remote.slug,
+            content: useSeededContent ? seeded.content : remote.content,
+          });
           return;
         }
       } catch {
@@ -249,8 +265,8 @@ export function BlogPostClient({ slug }: { slug: string }) {
         title={post.title}
         lead={post.description}
       />
-      <Section>
-        <article className="mx-auto max-w-[760px] text-[1.08rem] leading-[1.75]">
+      <Section className="!pt-12 !pb-20 max-[760px]:!pt-8 max-[760px]:!pb-14">
+        <article className="w-full max-w-none text-[1.06rem] leading-[1.75]">
           <div className="mb-6 flex flex-wrap items-center gap-3 text-sm text-[var(--muted)]">
             <span className="font-semibold text-[var(--jet)]">
               {post.author?.name || "MEGTRACK Team"}

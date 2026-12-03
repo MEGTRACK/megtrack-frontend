@@ -649,10 +649,13 @@ footer.site {
 }
 
 .phero {
+  position: relative;
   display: grid;
   grid-template-columns: 1.25fr 0.75fr;
   min-height: 420px;
-  background: #fff;
+  background: linear-gradient(135deg, #fdf4f5 0%, #f7e6e8 60%, #f2dde0 100%);
+  border-bottom: 3px solid var(--red);
+  box-shadow: 0 6px 24px rgba(33, 20, 20, 0.06);
   overflow: hidden;
 }
 .phero .l {
