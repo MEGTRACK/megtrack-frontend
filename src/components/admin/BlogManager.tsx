@@ -25,6 +25,12 @@ import {
   getStoredBlogs,
   saveStoredBlogs,
 } from "@/lib/blogStore";
+import {
+  fetchBlogs,
+  createBlog,
+  updateBlog,
+  deleteBlog,
+} from "@/lib/api";
 
 const BLOG_CATEGORIES = [
   { id: "guides", label: "Shipping Guides" },
@@ -37,7 +43,7 @@ const BLOG_CATEGORIES = [
 function ImageField({
   value,
   onChange,
-  placeholder = "Image URL or upload local preview",
+  placeholder = "Image URL or upload to Cloudinary",
   label,
 }: {
   value: string;
@@ -45,14 +51,40 @@ function ImageField({
   placeholder?: string;
   label?: string;
 }) {
-  const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const [uploading, setUploading] = useState(false);
+
+  const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") onChange(reader.result);
-    };
-    reader.readAsDataURL(file);
+
+    const cloudName =
+      process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME || "ee65ybpc";
+    const uploadPreset =
+      process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET || "Megtrack-blogs";
+
+    setUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("upload_preset", uploadPreset);
+
+      const res = await fetch(
+        `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`,
+        {
+          method: "POST",
+          body: formData,
+        }
+      );
+      const data = await res.json();
+      if (!res.ok || !data.secure_url) {
+        throw new Error(data?.error?.message || "Cloudinary upload failed");
+      }
+      onChange(data.secure_url);
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Failed to upload image");
+    } finally {
+      setUploading(false);
+    }
   };
 
   return (
@@ -71,12 +103,13 @@ function ImageField({
           onChange={(e) => onChange(e.target.value)}
         />
         <label className="flex items-center justify-center px-3.5 py-2 bg-[#211414] hover:bg-[#d1293b] border border-[#211414] hover:border-[#d1293b] rounded-lg cursor-pointer text-xs font-bold text-white transition-colors whitespace-nowrap select-none shadow-sm">
-          Upload File
+          {uploading ? "Uploading..." : "Upload File"}
           <input
             type="file"
             accept="image/*"
             className="hidden"
             onChange={handleFile}
+            disabled={uploading}
           />
         </label>
       </div>
@@ -119,9 +152,32 @@ export default function BlogManager() {
   const [contentBlocks, setContentBlocks] = useState<AdminBlogBlock[]>([]);
 
   useEffect(() => {
-    const loaded = getStoredBlogs();
-    setBlogs(loaded);
-    saveStoredBlogs(loaded);
+    let cancelled = false;
+    async function load() {
+      try {
+        const remote = await fetchBlogs();
+        if (!cancelled && Array.isArray(remote)) {
+          const mapped: AdminBlogPost[] = remote.map((b) => ({
+            ...b,
+            id: b._id || b.id || b.slug,
+          }));
+          setBlogs(mapped);
+          saveStoredBlogs(mapped);
+          return;
+        }
+      } catch {
+        // fallback to local store if backend is offline
+      }
+      if (!cancelled) {
+        const loaded = getStoredBlogs();
+        setBlogs(loaded);
+        saveStoredBlogs(loaded);
+      }
+    }
+    void load();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const persistBlogs = (next: AdminBlogPost[]) => {
@@ -196,8 +252,13 @@ export default function BlogManager() {
     setIsFormOpen(true);
   };
 
-  const handleDelete = (id: string) => {
+  const handleDelete = async (id: string) => {
     if (!confirm("Are you sure you want to delete this blog post?")) return;
+    try {
+      await deleteBlog(id);
+    } catch {
+      // ignore if local-only seed
+    }
     persistBlogs(blogs.filter((b) => b.id !== id));
     showMsg("Blog post deleted", "success");
   };
@@ -252,7 +313,7 @@ export default function BlogManager() {
     setContentBlocks(next);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const generatedSlug =
       slug.trim() ||
@@ -261,8 +322,7 @@ export default function BlogManager() {
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/(^-|-$)/g, "");
 
-    const payload: AdminBlogPost = {
-      id: editingBlog?.id || `blog-${Date.now()}`,
+    const bodyPayload: Omit<AdminBlogPost, "id"> = {
       slug: generatedSlug,
       category,
       tag,
@@ -287,14 +347,31 @@ export default function BlogManager() {
       content: contentBlocks,
     };
 
-    if (editingBlog) {
-      persistBlogs(blogs.map((b) => (b.id === editingBlog.id ? payload : b)));
-      showMsg("Blog updated successfully!", "success");
-    } else {
-      persistBlogs([payload, ...blogs]);
-      showMsg("Blog created successfully!", "success");
+    try {
+      if (editingBlog) {
+        const updated = await updateBlog(editingBlog.id, bodyPayload);
+        const mapped: AdminBlogPost = {
+          ...updated,
+          id: updated._id || editingBlog.id,
+        };
+        persistBlogs(blogs.map((b) => (b.id === editingBlog.id ? mapped : b)));
+        showMsg("Blog updated successfully!", "success");
+      } else {
+        const created = await createBlog(bodyPayload);
+        const mapped: AdminBlogPost = {
+          ...created,
+          id: created._id || `blog-${Date.now()}`,
+        };
+        persistBlogs([mapped, ...blogs]);
+        showMsg("Blog created successfully!", "success");
+      }
+      setIsFormOpen(false);
+    } catch (err) {
+      showMsg(
+        err instanceof Error ? err.message : "Failed to save blog post",
+        "error"
+      );
     }
-    setIsFormOpen(false);
   };
 
   return (

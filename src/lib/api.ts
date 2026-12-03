@@ -248,3 +248,45 @@ export function changeAdminPassword(
     body: JSON.stringify({ username, currentPassword, newPassword }),
   });
 }
+
+/* ---------- Blogs API ---------- */
+
+import type { AdminBlogPost } from "@/lib/blogStore";
+
+export interface BackendBlog extends Omit<AdminBlogPost, "id"> {
+  _id: string;
+  id?: string;
+}
+
+export function fetchBlogs(): Promise<BackendBlog[]> {
+  return apiFetch<BackendBlog[]>("/blogs");
+}
+
+export function fetchBlogBySlug(slug: string): Promise<BackendBlog> {
+  return apiFetch<BackendBlog>(`/blogs/${encodeURIComponent(slug)}`);
+}
+
+export function createBlog(
+  payload: Omit<AdminBlogPost, "id">,
+): Promise<BackendBlog> {
+  return apiFetch<BackendBlog>("/blogs", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateBlog(
+  id: string,
+  payload: Partial<Omit<AdminBlogPost, "id">>,
+): Promise<BackendBlog> {
+  return apiFetch<BackendBlog>(`/blogs/${encodeURIComponent(id)}`, {
+    method: "PUT",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteBlog(id: string): Promise<{ ok: boolean }> {
+  return apiFetch<{ ok: boolean }>(`/blogs/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
+}
