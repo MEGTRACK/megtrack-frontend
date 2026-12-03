@@ -1,319 +1,451 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
-  Boxes,
-  ClipboardList,
-  Package,
-  Receipt,
-  Handshake,
-  Tag,
-  FileSpreadsheet,
-  Newspaper,
-  Settings,
-  Plus,
-  Upload,
-  CheckCircle2,
-} from "lucide-react";
+  fetchPartners,
+  updatePartner,
+  deletePartner,
+  fetchContacts,
+  updateContact,
+  deleteContact,
+  type Partner,
+  type PartnerStatus,
+  type Contact,
+  type ContactStatus,
+} from "@/lib/api";
 
-function PanelHeader({
-  icon: Icon,
-  title,
-  subtitle,
-  action,
-}: {
-  icon: typeof Boxes;
-  title: string;
-  subtitle: string;
-  action?: React.ReactNode;
-}) {
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-[#e6e1e2] mb-6">
-      <div className="flex items-center gap-3">
-        <div className="p-3 bg-[#211414] text-white rounded-xl shadow-sm">
-          <Icon size={22} />
-        </div>
-        <div>
-          <h2 className="text-xl font-bold text-[#211414] m-0">{title}</h2>
-          <p className="text-xs text-[#5c5458] mt-0.5 m-0">{subtitle}</p>
-        </div>
-      </div>
-      {action}
-    </div>
-  );
-}
+const PARTNER_STATUS_OPTIONS = [
+  "new",
+  "contacted",
+  "onboarding",
+  "active",
+  "rejected",
+] as const;
 
-export function ServicesPanel() {
-  const services = [
-    { name: "Courier Import Handling", route: "India → Australia", status: "Active" },
-    { name: "Cargo Import Handling", route: "India → Australia", status: "Active" },
-    { name: "Customs Clearance", route: "Australian Ports", status: "Active" },
-    { name: "Last-Mile Delivery", route: "Australia-wide", status: "Active" },
-  ];
-
-  return (
-    <div className="bg-white p-8 rounded-2xl border border-[#e6e1e2] shadow-sm">
-      <PanelHeader
-        icon={Boxes}
-        title="Services"
-        subtitle="Manage freight, courier, and customs services offered on MEGTRACK"
-        action={
-          <button
-            type="button"
-            className="bg-[#d1293b] hover:bg-[#b81f31] text-white text-xs font-bold px-4 py-2.5 rounded-xl transition shadow-sm flex items-center gap-2 cursor-pointer"
-          >
-            <Plus size={15} /> Add Service
-          </button>
-        }
-      />
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {services.map((s) => (
-          <div
-            key={s.name}
-            className="p-4 rounded-xl border border-[#e6e1e2] bg-[#f5f5f6]/50 flex items-center justify-between"
-          >
-            <div>
-              <div className="font-semibold text-sm text-[#211414]">{s.name}</div>
-              <div className="text-xs text-[#5c5458] mt-0.5">{s.route}</div>
-            </div>
-            <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-[#1e7a4f]/10 text-[#1e7a4f]">
-              {s.status}
-            </span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
+const CONTACT_STATUS_OPTIONS = ["new", "read", "replied", "archived"] as const;
 
 export function FormsPanel() {
-  return (
-    <div className="bg-white p-8 rounded-2xl border border-[#e6e1e2] shadow-sm">
-      <PanelHeader
-        icon={ClipboardList}
-        title="Contact Inquiries"
-        subtitle="Shipment inquiries submitted from the public contact form"
-      />
-      <div className="py-16 flex flex-col items-center justify-center text-center">
-        <div className="w-14 h-14 rounded-2xl bg-[#f5f5f6] text-[#5c5458] flex items-center justify-center mb-4 border border-[#e6e1e2]">
-          <ClipboardList size={26} />
-        </div>
-        <h3 className="text-base font-bold text-[#211414] m-0">
-          No Contact Inquiries Yet
-        </h3>
-        <p className="text-xs text-[#5c5458] mt-1 max-w-md m-0">
-          Frontend view ready. Connect to a contact-inquiries endpoint when backend support is added.
-        </p>
-      </div>
-    </div>
+  const [activeSubTab, setActiveSubTab] = useState<"partners" | "contacts">(
+    "partners",
   );
-}
-
-export function BookingsPanel() {
-  return (
-    <div className="bg-white p-8 rounded-2xl border border-[#e6e1e2] shadow-sm">
-      <PanelHeader
-        icon={Package}
-        title="Shipment Bookings"
-        subtitle="All India to Australia shipments booked via the public portal"
-      />
-      <div className="py-16 flex flex-col items-center justify-center text-center">
-        <div className="w-14 h-14 rounded-2xl bg-[#f5f5f6] text-[#5c5458] flex items-center justify-center mb-4 border border-[#e6e1e2]">
-          <Package size={26} />
-        </div>
-        <h3 className="text-base font-bold text-[#211414] m-0">
-          Bookings Queue Empty
-        </h3>
-        <p className="text-xs text-[#5c5458] mt-1 max-w-md m-0">
-          Frontend view ready. Confirmed bookings and airway bill assignments will appear here.
-        </p>
-      </div>
-    </div>
-  );
-}
-
-export function InvoicesPanel() {
-  return (
-    <div className="bg-white p-8 rounded-2xl border border-[#e6e1e2] shadow-sm">
-      <PanelHeader
-        icon={Receipt}
-        title="Invoices"
-        subtitle="Download invoices for confirmed shipments only"
-      />
-      <div className="py-16 flex flex-col items-center justify-center text-center">
-        <div className="w-14 h-14 rounded-2xl bg-[#f5f5f6] text-[#5c5458] flex items-center justify-center mb-4 border border-[#e6e1e2]">
-          <Receipt size={26} />
-        </div>
-        <h3 className="text-base font-bold text-[#211414] m-0">
-          No Invoices Generated
-        </h3>
-        <p className="text-xs text-[#5c5458] mt-1 max-w-md m-0">
-          Frontend view ready. Invoices for confirmed shipments will be downloadable here.
-        </p>
-      </div>
-    </div>
-  );
-}
-
-export function PartnersPanel() {
-  return (
-    <div className="bg-white p-8 rounded-2xl border border-[#e6e1e2] shadow-sm">
-      <PanelHeader
-        icon={Handshake}
-        title="Partners"
-        subtitle="B2B shipping partnership applications from the public site"
-      />
-      <div className="py-16 flex flex-col items-center justify-center text-center">
-        <div className="w-14 h-14 rounded-2xl bg-[#f5f5f6] text-[#5c5458] flex items-center justify-center mb-4 border border-[#e6e1e2]">
-          <Handshake size={26} />
-        </div>
-        <h3 className="text-base font-bold text-[#211414] m-0">
-          Partner Applications
-        </h3>
-        <p className="text-xs text-[#5c5458] mt-1 max-w-md m-0">
-          Frontend view ready. Review India pickup hubs and Australian partner inquiries here.
-        </p>
-      </div>
-    </div>
-  );
-}
-
-export function OffersPanel() {
-  return (
-    <div className="bg-white p-8 rounded-2xl border border-[#e6e1e2] shadow-sm">
-      <PanelHeader
-        icon={Tag}
-        title="Offers"
-        subtitle="Promotions, special freight rates, and seasonal discounts"
-        action={
-          <button
-            type="button"
-            className="bg-[#d1293b] hover:bg-[#b81f31] text-white text-xs font-bold px-4 py-2.5 rounded-xl transition shadow-sm flex items-center gap-2 cursor-pointer"
-          >
-            <Plus size={15} /> Create Offer
-          </button>
-        }
-      />
-      <div className="py-16 flex flex-col items-center justify-center text-center">
-        <div className="w-14 h-14 rounded-2xl bg-[#f5f5f6] text-[#5c5458] flex items-center justify-center mb-4 border border-[#e6e1e2]">
-          <Tag size={26} />
-        </div>
-        <h3 className="text-base font-bold text-[#211414] m-0">
-          Promotional Offers
-        </h3>
-        <p className="text-xs text-[#5c5458] mt-1 max-w-md m-0">
-          Configure custom discount banners, seasonal specials, or customized freight deals.
-        </p>
-      </div>
-    </div>
-  );
-}
-
-export function RatesPanel() {
-  const [selectedFile, setSelectedFile] = useState<string | null>(null);
 
   return (
-    <div className="bg-white p-8 rounded-2xl border border-[#e6e1e2] shadow-sm">
-      <PanelHeader
-        icon={FileSpreadsheet}
-        title="Rate Sheet"
-        subtitle="Upload the Excel rate sheet — old data is replaced automatically"
-      />
-      <label className="border-2 border-dashed border-[#e6e1e2] hover:border-[#d1293b] rounded-2xl p-12 flex flex-col items-center justify-center text-center cursor-pointer transition bg-[#f5f5f6]/40">
-        <Upload size={28} className="text-[#d1293b] mb-3" />
-        <div className="text-sm font-bold text-[#211414]">
-          {selectedFile ? `Selected: ${selectedFile}` : "Click to select .xlsx or .csv rate sheet"}
-        </div>
-        <div className="text-xs text-[#5c5458] mt-1">
-          Frontend uploader preview — backend sync can be wired later
-        </div>
-        <input
-          type="file"
-          accept=".xlsx,.xls,.csv"
-          className="hidden"
-          onChange={(e) => setSelectedFile(e.target.files?.[0]?.name || null)}
-        />
-      </label>
-    </div>
-  );
-}
-
-export function BlogsPanel() {
-  return (
-    <div className="bg-white p-8 rounded-2xl border border-[#e6e1e2] shadow-sm">
-      <PanelHeader
-        icon={Newspaper}
-        title="Blogs"
-        subtitle="Manage shipping guides, customs updates, and announcements"
-        action={
-          <button
-            type="button"
-            className="bg-[#d1293b] hover:bg-[#b81f31] text-white text-xs font-bold px-4 py-2.5 rounded-xl transition shadow-sm flex items-center gap-2 cursor-pointer"
-          >
-            <Plus size={15} /> New Post
-          </button>
-        }
-      />
-      <div className="py-16 flex flex-col items-center justify-center text-center">
-        <div className="w-14 h-14 rounded-2xl bg-[#f5f5f6] text-[#5c5458] flex items-center justify-center mb-4 border border-[#e6e1e2]">
-          <Newspaper size={26} />
-        </div>
-        <h3 className="text-base font-bold text-[#211414] m-0">
-          Blog Manager
-        </h3>
-        <p className="text-xs text-[#5c5458] mt-1 max-w-md m-0">
-          Frontend view ready. Create, edit, and publish MEGTRACK articles here.
-        </p>
-      </div>
-    </div>
-  );
-}
-
-export function SettingsPanel() {
-  const [saved, setSaved] = useState(false);
-
-  return (
-    <div className="bg-white p-8 rounded-2xl border border-[#e6e1e2] shadow-sm space-y-6">
-      <PanelHeader
-        icon={Settings}
-        title="Settings"
-        subtitle="MEGTRACK admin portal & notification preferences"
-      />
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-2xl">
-        <div>
-          <label className="block text-xs font-semibold text-[#211414] mb-1.5">
-            Portal Name
-          </label>
-          <input
-            defaultValue="MEGTRACK Freight Forwarding"
-            className="w-full px-3.5 py-2.5 rounded-xl border border-[#e6e1e2] text-sm"
-          />
-        </div>
-        <div>
-          <label className="block text-xs font-semibold text-[#211414] mb-1.5">
-            Backend API URL
-          </label>
-          <input
-            readOnly
-            value={process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000"}
-            className="w-full px-3.5 py-2.5 rounded-xl border border-[#e6e1e2] bg-[#f5f5f6] text-sm text-[#5c5458]"
-          />
-        </div>
-      </div>
-      <div className="flex items-center gap-3">
+    <div className="space-y-5">
+      <div className="flex gap-2 border-b border-[#e6e1e2] pb-2">
         <button
           type="button"
-          onClick={() => setSaved(true)}
-          className="bg-[#d1293b] hover:bg-[#b81f31] text-white text-xs font-bold px-5 py-2.5 rounded-xl transition cursor-pointer"
+          onClick={() => setActiveSubTab("partners")}
+          className={`px-4 py-2 text-sm font-semibold rounded-t-lg transition ${
+            activeSubTab === "partners"
+              ? "bg-white text-[#d1293b] border-b-2 border-[#d1293b]"
+              : "text-[#5c5458] hover:text-[#211414]"
+          }`}
         >
-          Save Settings
+          Partner Submissions
         </button>
-        {saved && (
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1e7a4f]">
-            <CheckCircle2 size={15} /> Saved locally
-          </span>
-        )}
+        <button
+          type="button"
+          onClick={() => setActiveSubTab("contacts")}
+          className={`px-4 py-2 text-sm font-semibold rounded-t-lg transition ${
+            activeSubTab === "contacts"
+              ? "bg-white text-[#d1293b] border-b-2 border-[#d1293b]"
+              : "text-[#5c5458] hover:text-[#211414]"
+          }`}
+        >
+          Contact Messages
+        </button>
       </div>
+
+      {activeSubTab === "partners" && <PartnersList />}
+      {activeSubTab === "contacts" && <ContactsList />}
+    </div>
+  );
+}
+
+/* ---------------- Partners List ---------------- */
+
+function PartnersList() {
+  const [rows, setRows] = useState<Partner[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  async function load() {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await fetchPartners();
+      setRows(Array.isArray(data) ? data : []);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to load submissions");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    let cancelled = false;
+    async function loadOnMount() {
+      try {
+        const data = await fetchPartners();
+        if (!cancelled) setRows(Array.isArray(data) ? data : []);
+      } catch (e) {
+        if (!cancelled)
+          setError(
+            e instanceof Error ? e.message : "Failed to load submissions",
+          );
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+    void loadOnMount();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function onChangeStatus(id: string, status: PartnerStatus) {
+    setBusyId(id);
+    try {
+      await updatePartner(id, { status });
+      setRows((prev) => prev.map((r) => (r._id === id ? { ...r, status } : r)));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Update failed");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function onDelete(id: string) {
+    if (!confirm("Delete this partner enquiry?")) return;
+    setBusyId(id);
+    try {
+      await deletePartner(id);
+      setRows((prev) => prev.filter((r) => r._id !== id));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Delete failed");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  return (
+    <div className="space-y-5">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-lg font-bold text-[#211414]">
+            Partner Form Submissions
+          </h2>
+          <p className="text-xs text-[#5c5458]">
+            Enquiries submitted via the public “Become a partner” form.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={load}
+          className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-[#e6e1e2] bg-white hover:border-[#d1293b]/40"
+        >
+          Refresh
+        </button>
+      </div>
+
+      {error && (
+        <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs">
+          {error}
+        </div>
+      )}
+
+      {loading ? (
+        <div className="p-6 text-center text-sm text-[#5c5458] bg-white rounded-2xl border border-[#e6e1e2]">
+          Loading submissions…
+        </div>
+      ) : rows.length === 0 ? (
+        <div className="p-6 text-center text-sm text-[#5c5458] bg-white rounded-2xl border border-[#e6e1e2]">
+          No partner submissions yet.
+        </div>
+      ) : (
+        <div className="bg-white rounded-2xl border border-[#e6e1e2] shadow-sm overflow-hidden">
+          <table className="w-full text-xs">
+            <thead className="bg-[#f5f5f6] text-[#5c5458] uppercase tracking-wider">
+              <tr>
+                <th className="text-left px-4 py-3 font-semibold">Submitted</th>
+                <th className="text-left px-4 py-3 font-semibold">Company</th>
+                <th className="text-left px-4 py-3 font-semibold">Contact</th>
+                <th className="text-left px-4 py-3 font-semibold">Cities</th>
+                <th className="text-left px-4 py-3 font-semibold">Volume</th>
+                <th className="text-left px-4 py-3 font-semibold">Data</th>
+                <th className="text-left px-4 py-3 font-semibold">Status</th>
+                <th className="text-right px-4 py-3 font-semibold">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr
+                  key={r._id}
+                  className="border-t border-[#e6e1e2] hover:bg-[#fafafa]"
+                >
+                  <td className="px-4 py-3 text-[#5c5458] whitespace-nowrap">
+                    {new Date(r.createdAt).toLocaleString()}
+                  </td>
+                  <td className="px-4 py-3 font-semibold text-[#211414]">
+                    {r.company}
+                  </td>
+                  <td className="px-4 py-3">
+                    <div className="font-medium text-[#211414]">{r.name}</div>
+                    <a
+                      href={`mailto:${r.email}`}
+                      className="text-[#d1293b] hover:underline"
+                    >
+                      {r.email}
+                    </a>
+                    <div className="text-[#5c5458]">{r.country}</div>
+                  </td>
+                  <td className="px-4 py-3 text-[#5c5458]">
+                    {r.cities || "—"}
+                  </td>
+                  <td className="px-4 py-3 text-[#5c5458]">
+                    {r.monthlyVolume}
+                  </td>
+                  <td className="px-4 py-3 text-[#5c5458]">{r.dataFormat}</td>
+                  <td className="px-4 py-3">
+                    <select
+                      value={r.status}
+                      disabled={busyId === r._id}
+                      onChange={(e) =>
+                        onChangeStatus(r._id, e.target.value as PartnerStatus)
+                      }
+                      className="text-xs rounded-md border border-[#e6e1e2] px-2 py-1 bg-white"
+                    >
+                      {PARTNER_STATUS_OPTIONS.map((s) => (
+                        <option key={s} value={s}>
+                          {s}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    <button
+                      type="button"
+                      onClick={() => onDelete(r._id)}
+                      disabled={busyId === r._id}
+                      className="text-xs font-semibold text-[#d1293b] hover:underline disabled:opacity-50"
+                    >
+                      Delete
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ---------------- Contacts List ---------------- */
+
+function ContactsList() {
+  const [rows, setRows] = useState<Contact[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  async function load() {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await fetchContacts();
+      setRows(Array.isArray(data) ? data : []);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to load messages");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    let cancelled = false;
+    async function loadOnMount() {
+      try {
+        const data = await fetchContacts();
+        if (!cancelled) setRows(Array.isArray(data) ? data : []);
+      } catch (e) {
+        if (!cancelled)
+          setError(e instanceof Error ? e.message : "Failed to load messages");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+    void loadOnMount();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function onChangeStatus(id: string, status: ContactStatus) {
+    setBusyId(id);
+    try {
+      await updateContact(id, { status });
+      setRows((prev) => prev.map((r) => (r._id === id ? { ...r, status } : r)));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Update failed");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function onDelete(id: string) {
+    if (!confirm("Delete this message?")) return;
+    setBusyId(id);
+    try {
+      await deleteContact(id);
+      setRows((prev) => prev.filter((r) => r._id !== id));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Delete failed");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  return (
+    <div className="space-y-5">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-lg font-bold text-[#211414]">Contact Messages</h2>
+          <p className="text-xs text-[#5c5458]">
+            Messages submitted via the public “Contact” form.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={load}
+          className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-[#e6e1e2] bg-white hover:border-[#d1293b]/40"
+        >
+          Refresh
+        </button>
+      </div>
+
+      {error && (
+        <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs">
+          {error}
+        </div>
+      )}
+
+      {loading ? (
+        <div className="p-6 text-center text-sm text-[#5c5458] bg-white rounded-2xl border border-[#e6e1e2]">
+          Loading messages…
+        </div>
+      ) : rows.length === 0 ? (
+        <div className="p-6 text-center text-sm text-[#5c5458] bg-white rounded-2xl border border-[#e6e1e2]">
+          No contact messages yet.
+        </div>
+      ) : (
+        <div className="bg-white rounded-2xl border border-[#e6e1e2] shadow-sm overflow-hidden">
+          <table className="w-full text-xs">
+            <thead className="bg-[#f5f5f6] text-[#5c5458] uppercase tracking-wider">
+              <tr>
+                <th className="text-left px-4 py-3 font-semibold">Submitted</th>
+                <th className="text-left px-4 py-3 font-semibold">Name</th>
+                <th className="text-left px-4 py-3 font-semibold">Contact</th>
+                <th className="text-left px-4 py-3 font-semibold">Message</th>
+                <th className="text-left px-4 py-3 font-semibold">Status</th>
+                <th className="text-right px-4 py-3 font-semibold">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr
+                  key={r._id}
+                  className="border-t border-[#e6e1e2] hover:bg-[#fafafa]"
+                >
+                  <td className="px-4 py-3 text-[#5c5458] whitespace-nowrap">
+                    {new Date(r.createdAt).toLocaleString()}
+                  </td>
+                  <td className="px-4 py-3 font-semibold text-[#211414]">
+                    {r.name}
+                  </td>
+                  <td className="px-4 py-3">
+                    <a
+                      href={`mailto:${r.email}`}
+                      className="text-[#d1293b] hover:underline"
+                    >
+                      {r.email}
+                    </a>
+                    {r.phone && <div className="text-[#5c5458]">{r.phone}</div>}
+                  </td>
+                  <td className="px-4 py-3 text-[#5c5458] max-w-md">
+                    <p className="line-clamp-3 whitespace-pre-wrap">
+                      {r.message}
+                    </p>
+                  </td>
+                  <td className="px-4 py-3">
+                    <select
+                      value={r.status}
+                      disabled={busyId === r._id}
+                      onChange={(e) =>
+                        onChangeStatus(r._id, e.target.value as ContactStatus)
+                      }
+                      className="text-xs rounded-md border border-[#e6e1e2] px-2 py-1 bg-white"
+                    >
+                      {CONTACT_STATUS_OPTIONS.map((s) => (
+                        <option key={s} value={s}>
+                          {s}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    <button
+                      type="button"
+                      onClick={() => onDelete(r._id)}
+                      disabled={busyId === r._id}
+                      className="text-xs font-semibold text-[#d1293b] hover:underline disabled:opacity-50"
+                    >
+                      Delete
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ---------------- Placeholders for other tabs ---------------- */
+
+export function ServicesPanel() {
+  return <Placeholder title="Services" />;
+}
+export function BookingsPanel() {
+  return <Placeholder title="Bookings" />;
+}
+export function InvoicesPanel() {
+  return <Placeholder title="Invoices" />;
+}
+export function PartnersPanel() {
+  return <Placeholder title="Partners" />;
+}
+export function OffersPanel() {
+  return <Placeholder title="Offers" />;
+}
+export function RatesPanel() {
+  return <Placeholder title="Rates" />;
+}
+export function BlogsPanel() {
+  return <Placeholder title="Blogs" />;
+}
+export function SettingsPanel() {
+  return <Placeholder title="Settings" />;
+}
+
+function Placeholder({ title }: { title: string }) {
+  return (
+    <div className="p-6 text-center text-sm text-[#5c5458] bg-white rounded-2xl border border-[#e6e1e2]">
+      {title} module — ready for backend wiring.
     </div>
   );
 }
