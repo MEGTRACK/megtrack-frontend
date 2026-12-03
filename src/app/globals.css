@@ -43,57 +43,56 @@ html {
   }
 }
 
-body {
-  margin: 0;
-  background: #fff;
-  color: var(--jet);
-  font-size: 17px;
-  line-height: 1.65;
-  -webkit-font-smoothing: antialiased;
-  font-family: var(--f-b);
-}
+@layer base {
+  body {
+    margin: 0;
+    background: #fff;
+    color: var(--jet);
+    font-size: 17px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+    font-family: var(--f-b);
+  }
 
-* {
-  box-sizing: border-box;
-}
-img,
-svg {
-  display: block;
-  max-width: 100%;
-}
-a {
-  color: inherit;
-}
-button {
-  font: inherit;
-}
-h1,
-h2,
-h3,
-h4 {
-  font-family: var(--f-d);
-  margin: 0 0 0.45em;
-  line-height: 1.06;
-  letter-spacing: -0.01em;
-}
-h1 {
-  font-size: clamp(2.4rem, 5.4vw, 4.6rem);
-  font-weight: 800;
-  font-stretch: 118%;
-}
-h2 {
-  font-size: clamp(1.9rem, 3.5vw, 3rem);
-  font-weight: 750;
-  font-stretch: 108%;
-}
-h3 {
-  font-size: 1.25rem;
-  font-weight: 700;
-  font-stretch: 104%;
-}
-p {
-  margin: 0 0 1em;
-  max-width: 68ch;
+  * {
+    box-sizing: border-box;
+  }
+  img,
+  svg {
+    display: block;
+    max-width: 100%;
+  }
+  a {
+    color: inherit;
+  }
+  button {
+    font: inherit;
+  }
+  :where(h1, h2, h3, h4):not(.admin-shell *) {
+    font-family: var(--f-d);
+    margin: 0 0 0.45em;
+    line-height: 1.06;
+    letter-spacing: -0.01em;
+  }
+  :where(h1):not(.admin-shell *) {
+    font-size: clamp(2.4rem, 5.4vw, 4.6rem);
+    font-weight: 800;
+    font-stretch: 118%;
+  }
+  :where(h2):not(.admin-shell *) {
+    font-size: clamp(1.9rem, 3.5vw, 3rem);
+    font-weight: 750;
+    font-stretch: 108%;
+  }
+  :where(h3):not(.admin-shell *) {
+    font-size: 1.25rem;
+    font-weight: 700;
+    font-stretch: 104%;
+  }
+  :where(p):not(.admin-shell *) {
+    margin: 0 0 1em;
+    max-width: 68ch;
+  }
 }
 .lead {
   font-size: 1.15rem;
@@ -899,15 +898,13 @@ ol.route-steps b {
 ol.route-steps span {
   color: var(--muted);
 }
-label {
+:where(label):not(.admin-shell *) {
   display: block;
   font-weight: 600;
   font-size: 0.92rem;
   margin-bottom: 6px;
 }
-input,
-select,
-textarea {
+:where(input, select, textarea):not(.admin-shell *) {
   width: 100%;
   font: inherit;
   font-size: 1rem;
@@ -917,9 +914,7 @@ textarea {
   background: #fff;
   color: var(--jet);
 }
-input:focus,
-select:focus,
-textarea:focus {
+:where(input, select, textarea):not(.admin-shell *):focus {
   outline: none;
   border-color: var(--jet);
   box-shadow: 0 0 0 4px rgba(209, 41, 59, 0.14);
