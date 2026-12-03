@@ -98,7 +98,18 @@ async function apiFetch<T>(path: string, options?: RequestInit): Promise<T> {
 
   if (!res.ok) {
     const text = await res.text().catch(() => "");
-    throw new Error(text || `Request failed with status ${res.status}`);
+    let message = text || `Request failed with status ${res.status}`;
+    try {
+      const parsed = JSON.parse(text);
+      if (parsed?.message) {
+        message = Array.isArray(parsed.message)
+          ? parsed.message.join(", ")
+          : String(parsed.message);
+      }
+    } catch {
+      // keep raw text
+    }
+    throw new Error(message);
   }
 
   return res.json() as Promise<T>;
@@ -212,5 +223,28 @@ export function updateContact(
 export function deleteContact(id: string): Promise<{ ok: boolean }> {
   return apiFetch<{ ok: boolean }>(`/contacts/${encodeURIComponent(id)}`, {
     method: "DELETE",
+  });
+}
+
+/* ---------- Admin Auth API ---------- */
+
+export function adminLogin(
+  username: string,
+  password: string,
+): Promise<{ ok: boolean; username: string }> {
+  return apiFetch<{ ok: boolean; username: string }>("/admin/login", {
+    method: "POST",
+    body: JSON.stringify({ username, password }),
+  });
+}
+
+export function changeAdminPassword(
+  currentPassword: string,
+  newPassword: string,
+  username = "admin",
+): Promise<{ ok: boolean; message: string }> {
+  return apiFetch<{ ok: boolean; message: string }>("/admin/change-password", {
+    method: "POST",
+    body: JSON.stringify({ username, currentPassword, newPassword }),
   });
 }
