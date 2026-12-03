@@ -216,7 +216,7 @@ export default function DashboardOverview({
     <div className="space-y-6">
       {/* MEGTRACK Signature Gradient Banner */}
       <div
-        className="rounded-2xl p-6 lg:p-8 text-white shadow-md flex flex-wrap items-center justify-between gap-6"
+        className="rounded-2xl p-5 sm:p-6 lg:p-8 text-white shadow-md flex flex-wrap items-center justify-between gap-5 sm:gap-6"
         style={{
           background:
             "linear-gradient(110deg, #d1293b 0%, #8e2131 45%, #3a1719 80%, #211414 100%)",
@@ -262,7 +262,7 @@ export default function DashboardOverview({
       </div>
 
       {/* Stat Cards + Status Breakdown */}
-      <div className="bg-white p-6 lg:p-8 rounded-2xl border border-[#e6e1e2] shadow-sm space-y-6">
+      <div className="bg-white p-4 sm:p-6 lg:p-8 rounded-2xl border border-[#e6e1e2] shadow-sm space-y-6">
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           {statCards.map((card) => {
             const Icon = card.icon;
@@ -349,7 +349,7 @@ export default function DashboardOverview({
 
       {/* Lower 2-Column Section: Recent Activity (2 cols) + Quick Actions (1 col) */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        <div className="xl:col-span-2 bg-white p-6 lg:p-8 rounded-2xl border border-[#e6e1e2] shadow-sm">
+        <div className="xl:col-span-2 bg-white p-4 sm:p-6 lg:p-8 rounded-2xl border border-[#e6e1e2] shadow-sm">
           <div className="flex items-center justify-between pb-5 border-b border-[#e6e1e2]">
             <div className="flex items-center gap-3">
               <div className="p-2.5 bg-[#211414] text-white rounded-xl shadow-xs">
@@ -421,7 +421,7 @@ export default function DashboardOverview({
         </div>
 
         {/* MEGTRACK Quick Actions & Corridor Panel */}
-        <div className="bg-white p-6 lg:p-8 rounded-2xl border border-[#e6e1e2] shadow-sm flex flex-col justify-between space-y-6">
+        <div className="bg-white p-4 sm:p-6 lg:p-8 rounded-2xl border border-[#e6e1e2] shadow-sm flex flex-col justify-between space-y-6">
           <div className="space-y-4">
             <div className="pb-4 border-b border-[#e6e1e2]">
               <h3 className="text-lg font-bold text-[#211414] m-0">

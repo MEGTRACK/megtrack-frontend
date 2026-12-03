@@ -376,7 +376,7 @@ export default function BlogManager() {
 
   return (
     <div className="space-y-6">
-      <div className="bg-white p-8 rounded-2xl border border-[#e6e1e2] shadow-sm space-y-6">
+      <div className="bg-white p-4 sm:p-6 lg:p-8 rounded-2xl border border-[#e6e1e2] shadow-sm space-y-6">
         {/* Header */}
         <div className="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-[#e6e1e2]">
           <div>

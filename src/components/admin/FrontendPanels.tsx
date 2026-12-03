@@ -501,7 +501,7 @@ export function SettingsPanel() {
 
   return (
     <div className="space-y-6">
-      <div className="bg-white p-8 rounded-2xl border border-[#e6e1e2] shadow-sm space-y-6">
+      <div className="bg-white p-4 sm:p-6 lg:p-8 rounded-2xl border border-[#e6e1e2] shadow-sm space-y-6">
         <div className="pb-4 border-b border-[#e6e1e2]">
           <h2 className="text-xl font-bold text-[#211414] m-0">Settings</h2>
           <p className="text-xs text-[#5c5458] mt-1 m-0">
