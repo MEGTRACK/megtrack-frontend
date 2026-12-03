@@ -3,13 +3,34 @@
 import { useState, type FormEvent } from "react";
 import { PageHero } from "@/components/ui/PageHero";
 import { Section } from "@/components/ui/Section";
+import { createContact } from "@/lib/api";
 
 export default function ContactPage() {
   const [sent, setSent] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [message, setMessage] = useState("");
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setSent(true);
+    setSubmitting(true);
+    setError(null);
+    try {
+      await createContact({ name, email, phone, message });
+      setSent(true);
+      setName("");
+      setEmail("");
+      setPhone("");
+      setMessage("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to send message.");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -37,30 +58,55 @@ export default function ContactPage() {
                   <div className="f2">
                     <label>
                       Your name
-                      <input required />
+                      <input
+                        required
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                      />
                     </label>
                     <label>
                       Email
-                      <input required type="email" />
+                      <input
+                        required
+                        type="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                      />
                     </label>
                   </div>
 
                   <label>
                     Phone or WhatsApp
-                    <input type="tel" />
+                    <input
+                      type="tel"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                    />
                   </label>
 
                   <label>
                     How can we help?
-                    <textarea required rows={5} />
+                    <textarea
+                      required
+                      rows={5}
+                      value={message}
+                      onChange={(e) => setMessage(e.target.value)}
+                    />
                   </label>
+
+                  {error && (
+                    <p className="err" style={{ display: "block" }}>
+                      {error}
+                    </p>
+                  )}
 
                   <button
                     type="submit"
                     className="btn btn-red"
                     style={{ justifySelf: "start" }}
+                    disabled={submitting}
                   >
-                    Send message
+                    {submitting ? "Sending..." : "Send message"}
                   </button>
                 </div>
               </form>

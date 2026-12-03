@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { services } from "@/lib/data/services";
 import { AU_STATES, SHIPMENT_TYPES, RESPONSE_TIME } from "@/lib/data/quote";
+import { createQuote } from "@/lib/api";
 
 type Initial = { service?: string; type?: string; kg?: string; state?: string };
 
@@ -25,6 +26,8 @@ export function ShipmentQuoteForm({ initial = {} }: { initial?: Initial }) {
   const [step, setStep] = useState(1);
   const [sent, setSent] = useState<null | { name: string }>(null);
   const [tried, setTried] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const [who, setWho] = useState(
     WHO[typePre === "Personal parcel" || typePre === "Gift" ? 2 : 1],
@@ -67,12 +70,35 @@ export function ShipmentQuoteForm({ initial = {} }: { initial?: Initial }) {
     step === (k === "svc" ? 1 : ["name", "email", "ok"].includes(k) ? 3 : 2) &&
     bad[k];
 
-  const next = () => {
+  const next = async () => {
     if (stepBad) return setTried(true);
     setTried(false);
+
     if (step < 3) return setStep(step + 1);
-    // TODO: send to your backend / CRM here
-    setSent({ name });
+
+    setSubmitting(true);
+    setError(null);
+    try {
+      await createQuote({
+        name,
+        email,
+        phone,
+        fromCity: from,
+        toCity: to,
+        state,
+        weight: parseFloat(kg),
+        serviceType: type,
+        notes,
+        company,
+        who,
+        services: svc,
+      });
+      setSent({ name });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to send request.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   if (sent) {
@@ -98,7 +124,7 @@ export function ShipmentQuoteForm({ initial = {} }: { initial?: Initial }) {
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
-        next();
+        void next();
       }}
     >
       <div className="steps-bar" aria-hidden="true">
@@ -345,6 +371,12 @@ export function ShipmentQuoteForm({ initial = {} }: { initial?: Initial }) {
         </div>
       )}
 
+      {error && (
+        <p className="err" style={{ display: "block", marginBottom: 10 }}>
+          {error}
+        </p>
+      )}
+
       <div className="fnav">
         {step > 1 && (
           <button
@@ -354,6 +386,7 @@ export function ShipmentQuoteForm({ initial = {} }: { initial?: Initial }) {
               setTried(false);
               setStep(step - 1);
             }}
+            disabled={submitting}
           >
             Back
           </button>
@@ -362,8 +395,13 @@ export function ShipmentQuoteForm({ initial = {} }: { initial?: Initial }) {
           type="submit"
           className="btn btn-red"
           style={{ marginLeft: "auto" }}
+          disabled={submitting}
         >
-          {step === 3 ? "Send quote request" : "Continue"}
+          {step === 3
+            ? submitting
+              ? "Sending..."
+              : "Send quote request"
+            : "Continue"}
         </button>
       </div>
     </form>

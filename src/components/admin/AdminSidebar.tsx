@@ -59,7 +59,7 @@ export default function AdminSidebar({
   onLogout,
 }: AdminSidebarProps) {
   return (
-    <aside className="w-72 bg-[#211414] text-white flex flex-col h-screen sticky top-0 shrink-0 border-r border-[#2c1c1d] shadow-2xl select-none z-30">
+    <aside className="w-64 bg-[#211414] text-white flex flex-col h-screen sticky top-0 shrink-0 border-r border-[#2c1c1d] shadow-2xl select-none z-30">
       <div className="p-6 border-b border-[#2c1c1d] flex items-center gap-3 bg-[#1a0f10]">
         <div className="w-10 h-10 rounded-xl bg-[#d1293b] text-white font-black text-lg flex items-center justify-center shadow-md shrink-0">
           M

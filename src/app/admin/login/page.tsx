@@ -3,21 +3,31 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Lock } from "lucide-react";
+import { adminLogin } from "@/lib/api";
 
 export default function AdminLoginPage() {
   const router = useRouter();
   const [username, setUsername] = useState("admin");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (username.trim() !== "admin" || password !== "admin") {
-      setError("Invalid username or password.");
-      return;
+    setError("");
+    setLoading(true);
+    try {
+      const res = await adminLogin(username.trim(), password);
+      localStorage.setItem("megtrackAdminAuth", "true");
+      localStorage.setItem("megtrackAdminUser", res.username || "admin");
+      router.replace("/admin");
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Invalid username or password."
+      );
+    } finally {
+      setLoading(false);
     }
-    localStorage.setItem("megtrackAdminAuth", "true");
-    router.replace("/admin");
   }
 
   return (
@@ -32,7 +42,7 @@ export default function AdminLoginPage() {
               MEGTRACK Admin
             </h1>
             <p className="text-xs text-[#5c5458] m-0 mt-0.5">
-              Sign in to manage quotes and shipments
+              Sign in to manage quotes, blogs, and shipments
             </p>
           </div>
         </div>
@@ -71,9 +81,10 @@ export default function AdminLoginPage() {
           </div>
           <button
             type="submit"
-            className="w-full bg-[#d1293b] hover:bg-[#b81f31] text-white font-bold text-sm py-3 rounded-xl transition shadow-sm cursor-pointer"
+            disabled={loading}
+            className="w-full bg-[#d1293b] hover:bg-[#b81f31] text-white font-bold text-sm py-3 rounded-xl transition shadow-sm cursor-pointer disabled:opacity-60"
           >
-            Sign In
+            {loading ? "Signing In..." : "Sign In"}
           </button>
         </form>
       </div>

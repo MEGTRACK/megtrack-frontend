@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { createPartner } from "@/lib/api";
 
 const RESPONSE_TIME = "1 business day";
 
@@ -13,8 +14,10 @@ const REQUIRED: { id: string; kind?: "email" }[] = [
 export function PartnerForm() {
   const [invalid, setInvalid] = useState<Record<string, boolean>>({});
   const [sent, setSent] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
 
-  function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
     const bad: Record<string, boolean> = {};
@@ -35,7 +38,37 @@ export function PartnerForm() {
       document.getElementById(first)?.focus();
       return;
     }
-    setSent(true);
+
+    const get = (id: string) =>
+      (
+        form.elements.namedItem(id) as
+          | HTMLInputElement
+          | HTMLSelectElement
+          | null
+      )?.value.trim() ?? "";
+
+    setServerError(null);
+    setSubmitting(true);
+    try {
+      await createPartner({
+        company: get("pCo"),
+        name: get("pName"),
+        email: get("pEmail"),
+        country: get("pCountry") || "India",
+        cities: get("pCities"),
+        monthlyVolume: get("pVol"),
+        dataFormat: get("pData"),
+      });
+      setSent(true);
+    } catch (err) {
+      setServerError(
+        err instanceof Error
+          ? err.message
+          : "Could not submit. Please try again.",
+      );
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   const clear = (id: string) =>
@@ -139,8 +172,14 @@ export function PartnerForm() {
           </div>
         </div>
 
-        <button className="btn btn-red" type="submit">
-          Send partner enquiry
+        {serverError && (
+          <p className="err" style={{ marginTop: 4 }} role="alert">
+            {serverError}
+          </p>
+        )}
+
+        <button className="btn btn-red" type="submit" disabled={submitting}>
+          {submitting ? "Sending…" : "Send partner enquiry"}
         </button>
       </div>
     </form>
