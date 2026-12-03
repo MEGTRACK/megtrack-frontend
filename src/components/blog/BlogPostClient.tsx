@@ -10,6 +10,7 @@ import {
   getBlogBySlug,
   seedDefaultBlogs,
 } from "@/lib/blogStore";
+import { fetchBlogBySlug } from "@/lib/api";
 
 function renderBlock(block: AdminBlogBlock, idx: number) {
   switch (block.type) {
@@ -194,8 +195,26 @@ export function BlogPostClient({ slug }: { slug: string }) {
   );
 
   useEffect(() => {
-    const found = getBlogBySlug(slug);
-    setPost(found ?? null);
+    let cancelled = false;
+    async function load() {
+      try {
+        const remote = await fetchBlogBySlug(slug);
+        if (!cancelled && remote) {
+          setPost({ ...remote, id: remote._id || remote.id || remote.slug });
+          return;
+        }
+      } catch {
+        // fallback to local store
+      }
+      if (!cancelled) {
+        const found = getBlogBySlug(slug);
+        setPost(found ?? null);
+      }
+    }
+    void load();
+    return () => {
+      cancelled = true;
+    };
   }, [slug]);
 
   if (post === null) {

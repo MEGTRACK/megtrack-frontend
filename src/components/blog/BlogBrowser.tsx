@@ -5,8 +5,10 @@ import { useEffect, useState } from "react";
 import {
   type AdminBlogPost,
   getStoredBlogs,
+  saveStoredBlogs,
   seedDefaultBlogs,
 } from "@/lib/blogStore";
+import { fetchBlogs } from "@/lib/api";
 
 export function BlogBrowser() {
   const [posts, setPosts] = useState<AdminBlogPost[]>(() => seedDefaultBlogs());
@@ -14,7 +16,30 @@ export function BlogBrowser() {
   const [query, setQuery] = useState("");
 
   useEffect(() => {
-    setPosts(getStoredBlogs());
+    let cancelled = false;
+    async function load() {
+      try {
+        const remote = await fetchBlogs();
+        if (!cancelled && Array.isArray(remote) && remote.length > 0) {
+          const mapped: AdminBlogPost[] = remote.map((b) => ({
+            ...b,
+            id: b._id || b.id || b.slug,
+          }));
+          setPosts(mapped);
+          saveStoredBlogs(mapped);
+          return;
+        }
+      } catch {
+        // fallback to local store
+      }
+      if (!cancelled) {
+        setPosts(getStoredBlogs());
+      }
+    }
+    void load();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const featuredPosts = posts.filter((post) => post.featured);
