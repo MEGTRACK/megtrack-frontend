@@ -24,6 +24,7 @@ import {
   type AdminBlogPost,
   getStoredBlogs,
   saveStoredBlogs,
+  seedDefaultBlogs,
 } from "@/lib/blogStore";
 import {
   fetchBlogs,
@@ -150,6 +151,10 @@ export default function BlogManager() {
   const [previewImage, setPreviewImage] = useState("");
   const [previewImageAlt, setPreviewImageAlt] = useState("");
   const [contentBlocks, setContentBlocks] = useState<AdminBlogBlock[]>([]);
+  const [insertTarget, setInsertTarget] = useState<{
+    index: number;
+    pos: "above" | "below";
+  } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -157,10 +162,26 @@ export default function BlogManager() {
       try {
         const remote = await fetchBlogs();
         if (!cancelled && Array.isArray(remote)) {
-          const mapped: AdminBlogPost[] = remote.map((b) => ({
-            ...b,
-            id: b._id || b.id || b.slug,
-          }));
+          const seededList = seedDefaultBlogs();
+          const mapped: AdminBlogPost[] = remote.map((b) => {
+            const seeded = seededList.find((s) => s.slug === b.slug);
+            const hasMedia =
+              Array.isArray(b.content) &&
+              b.content.some(
+                (blk) => blk.type === "image" || blk.type === "slideshow"
+              );
+            const useSeededContent =
+              seeded &&
+              !hasMedia &&
+              (!Array.isArray(b.content) ||
+                (b.content.length <= 1 &&
+                  seeded.content.length > b.content.length));
+            return {
+              ...b,
+              id: b._id || b.id || b.slug,
+              content: useSeededContent ? seeded.content : b.content,
+            };
+          });
           setBlogs(mapped);
           saveStoredBlogs(mapped);
           return;
@@ -263,7 +284,10 @@ export default function BlogManager() {
     showMsg("Blog post deleted", "success");
   };
 
-  const addBlock = (type: AdminBlogBlock["type"]) => {
+  const addBlock = (
+    type: AdminBlogBlock["type"],
+    insertIndex?: number
+  ) => {
     const block: AdminBlogBlock = { type };
     if (type === "paragraph") {
       block.text = "";
@@ -291,7 +315,14 @@ export default function BlogManager() {
         ["Row 1 Col 1", "Row 1 Col 2"],
       ];
     }
-    setContentBlocks([...contentBlocks, block]);
+    if (typeof insertIndex === "number") {
+      const next = [...contentBlocks];
+      next.splice(insertIndex, 0, block);
+      setContentBlocks(next);
+    } else {
+      setContentBlocks([...contentBlocks, block]);
+    }
+    setInsertTarget(null);
   };
 
   const removeBlock = (index: number) => {
@@ -728,18 +759,120 @@ export default function BlogManager() {
                     table: "bg-cyan-600 text-white",
                     divider: "bg-slate-600 text-white",
                   };
+                  const renderInsertPicker = (targetIdx: number) => (
+                    <div className="p-3 rounded-xl border border-dashed border-[#d1293b]/40 bg-white flex flex-wrap items-center gap-1.5">
+                      <span className="text-[11px] font-bold text-[#211414] mr-1">
+                        Insert:
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => addBlock("paragraph", targetIdx)}
+                        className="bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 text-[11px] px-2.5 py-1 rounded-md font-bold cursor-pointer"
+                      >
+                        Paragraph
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => addBlock("heading", targetIdx)}
+                        className="bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200 text-[11px] px-2.5 py-1 rounded-md font-bold cursor-pointer"
+                      >
+                        Heading
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => addBlock("list", targetIdx)}
+                        className="bg-teal-50 text-teal-700 hover:bg-teal-100 border border-teal-200 text-[11px] px-2.5 py-1 rounded-md font-bold cursor-pointer"
+                      >
+                        List
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => addBlock("callout", targetIdx)}
+                        className="bg-rose-50 text-[#d1293b] hover:bg-rose-100 border border-rose-200 text-[11px] px-2.5 py-1 rounded-md font-bold cursor-pointer"
+                      >
+                        Callout
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => addBlock("image", targetIdx)}
+                        className="bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 text-[11px] px-2.5 py-1 rounded-md font-bold cursor-pointer"
+                      >
+                        Image
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => addBlock("slideshow", targetIdx)}
+                        className="bg-violet-50 text-violet-700 hover:bg-violet-100 border border-violet-200 text-[11px] px-2.5 py-1 rounded-md font-bold cursor-pointer"
+                      >
+                        Slideshow
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => addBlock("table", targetIdx)}
+                        className="bg-cyan-50 text-cyan-700 hover:bg-cyan-100 border border-cyan-200 text-[11px] px-2.5 py-1 rounded-md font-bold cursor-pointer"
+                      >
+                        Table
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => addBlock("divider", targetIdx)}
+                        className="bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-300 text-[11px] px-2.5 py-1 rounded-md font-bold cursor-pointer"
+                      >
+                        Divider
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setInsertTarget(null)}
+                        className="ml-auto text-[11px] font-semibold text-[#5c5458] hover:text-[#211414] px-2 py-1 cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  );
+
                   return (
+                  <div key={idx} className="space-y-2">
+                    {insertTarget?.index === idx &&
+                      insertTarget.pos === "above" &&
+                      renderInsertPicker(idx)}
                   <div
-                    key={idx}
                     className="p-4 rounded-xl border border-[#e6e1e2] bg-[#f5f5f6]/50 space-y-3"
                   >
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <span
                         className={`text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-md shadow-xs ${badgeColors[block.type]}`}
                       >
                         {idx + 1}. {block.type}
                       </span>
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setInsertTarget(
+                              insertTarget?.index === idx &&
+                                insertTarget.pos === "above"
+                                ? null
+                                : { index: idx, pos: "above" }
+                            )
+                          }
+                          className="px-2 py-1 rounded-lg bg-white border border-[#e6e1e2] hover:border-[#d1293b] text-[11px] font-bold text-[#211414] cursor-pointer shadow-xs"
+                        >
+                          + Above
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setInsertTarget(
+                              insertTarget?.index === idx &&
+                                insertTarget.pos === "below"
+                                ? null
+                                : { index: idx, pos: "below" }
+                            )
+                          }
+                          className="px-2 py-1 rounded-lg bg-white border border-[#e6e1e2] hover:border-[#d1293b] text-[11px] font-bold text-[#211414] cursor-pointer shadow-xs"
+                        >
+                          + Below
+                        </button>
                         <button
                           type="button"
                           onClick={() => moveBlock(idx, "up")}
@@ -1035,6 +1168,10 @@ export default function BlogManager() {
                     {block.type === "divider" && (
                       <hr className="border-t border-[#e6e1e2] my-2" />
                     )}
+                  </div>
+                    {insertTarget?.index === idx &&
+                      insertTarget.pos === "below" &&
+                      renderInsertPicker(idx + 1)}
                   </div>
                 );
                 })}
