@@ -2,7 +2,21 @@
 
 import { useEffect, useState } from "react";
 import { FileText, Plus, RefreshCw, Search } from "lucide-react";
-import { createQuote, fetchQuotes, type Quote } from "@/lib/api";
+import {
+  createQuote,
+  fetchQuotes,
+  updateQuote,
+  deleteQuote,
+  type Quote,
+} from "@/lib/api";
+
+const STATUS_OPTIONS = [
+  "new",
+  "contacted",
+  "quoted",
+  "closed",
+  "rejected",
+] as const;
 
 export default function QuotesPanel() {
   const [quotes, setQuotes] = useState<Quote[]>([]);
@@ -11,6 +25,7 @@ export default function QuotesPanel() {
   const [search, setSearch] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
 
   const [form, setForm] = useState({
     name: "",
@@ -36,7 +51,31 @@ export default function QuotesPanel() {
   }
 
   useEffect(() => {
-    void loadQuotes();
+    let cancelled = false;
+
+    async function loadOnMount() {
+      try {
+        const data = await fetchQuotes();
+        if (!cancelled) {
+          setQuotes(Array.isArray(data) ? data : []);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(
+            err instanceof Error ? err.message : "Failed to load quotes",
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    }
+
+    void loadOnMount();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   async function handleCreate(e: React.FormEvent) {
@@ -68,6 +107,33 @@ export default function QuotesPanel() {
       setError(err instanceof Error ? err.message : "Failed to create quote");
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function onChangeStatus(id: string, status: string) {
+    setBusyId(id);
+    try {
+      await updateQuote(id, { status });
+      setQuotes((prev) =>
+        prev.map((q) => (q._id === id ? { ...q, status } : q)),
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Update failed");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function onDelete(id: string) {
+    if (!confirm("Delete this quote request?")) return;
+    setBusyId(id);
+    try {
+      await deleteQuote(id);
+      setQuotes((prev) => prev.filter((q) => q._id !== id));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Delete failed");
+    } finally {
+      setBusyId(null);
     }
   }
 
@@ -215,28 +281,56 @@ export default function QuotesPanel() {
                 <th className="py-3 px-4">Weight</th>
                 <th className="py-3 px-4">Service</th>
                 <th className="py-3 px-4">Status</th>
+                <th className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#e6e1e2]">
               {filtered.map((q, idx) => (
-                <tr key={q._id || q.id || idx} className="hover:bg-[#f5f5f6]/60">
+                <tr key={q._id || idx} className="hover:bg-[#f5f5f6]/60">
                   <td className="py-3.5 px-4">
                     <div className="font-semibold text-[#211414]">{q.name}</div>
                     <div className="text-xs text-[#5c5458]">
                       {q.email} · {q.phone}
                     </div>
+                    {q.company && (
+                      <div className="text-[10px] uppercase text-[#5c5458] mt-0.5">
+                        {q.company}
+                      </div>
+                    )}
                   </td>
                   <td className="py-3.5 px-4 font-medium">
                     {q.fromCity} → {q.toCity}
+                    {q.state && (
+                      <div className="text-xs text-[#5c5458]">{q.state}</div>
+                    )}
                   </td>
                   <td className="py-3.5 px-4">{q.weight} kg</td>
                   <td className="py-3.5 px-4 capitalize">
                     {q.serviceType || "courier"}
                   </td>
                   <td className="py-3.5 px-4">
-                    <span className="inline-flex px-2.5 py-1 rounded-full text-xs font-semibold bg-[#1e7a4f]/10 text-[#1e7a4f]">
-                      {q.status || "pending"}
-                    </span>
+                    <select
+                      value={q.status || "new"}
+                      disabled={busyId === q._id}
+                      onChange={(e) => onChangeStatus(q._id!, e.target.value)}
+                      className="text-xs rounded-md border border-[#e6e1e2] px-2 py-1 bg-white"
+                    >
+                      {STATUS_OPTIONS.map((s) => (
+                        <option key={s} value={s}>
+                          {s}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
+                  <td className="py-3.5 px-4 text-right">
+                    <button
+                      type="button"
+                      onClick={() => onDelete(q._id!)}
+                      disabled={busyId === q._id}
+                      className="text-xs font-semibold text-[#d1293b] hover:underline disabled:opacity-50"
+                    >
+                      Delete
+                    </button>
                   </td>
                 </tr>
               ))}
