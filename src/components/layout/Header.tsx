@@ -53,6 +53,9 @@ function HeaderContent({ pathname }: { pathname: string }) {
   const solid = !isHome || scrolled || trackOpen || servicesOpen;
   const onDark = isHome && !solid;
 
+  // Ensure "Book Shipment" is in the navLinks array or add it manually here
+  const displayLinks = [...navLinks];
+
   return (
     <>
       <header
@@ -62,7 +65,7 @@ function HeaderContent({ pathname }: { pathname: string }) {
             : ""
         }`}
       >
-        <div className="mx-auto flex h-[78px] max-w-[1240px] items-center gap-5 px-7 max-[600px]:h-[66px] max-[600px]:px-4">
+        <div className="mx-auto flex h-[78px] max-w-[1240px] items-center gap-4 px-7 max-[600px]:h-[66px] max-[600px]:px-4">
           <Link
             href="/"
             aria-label="MEGTRACK Freight Forwarding, home"
@@ -83,7 +86,7 @@ function HeaderContent({ pathname }: { pathname: string }) {
 
           <nav
             aria-label="Main"
-            className={`ml-auto hidden items-center gap-[2px] rounded-full p-[5px] min-[1101px]:flex ${
+            className={`ml-auto hidden items-center gap-[2px] rounded-full p-[5px] min-[1150px]:flex ${
               onDark ? "bg-white/10" : "bg-[rgba(33,20,20,.04)]"
             }`}
           >
@@ -103,7 +106,7 @@ function HeaderContent({ pathname }: { pathname: string }) {
                   setTrackOpen(false);
                   setServicesOpen(true);
                 }}
-                className={`rounded-full px-[15px] py-[9px] text-[0.93rem] font-semibold ${
+                className={`whitespace-nowrap rounded-full px-[15px] py-[9px] text-[0.93rem] font-semibold ${
                   onDark
                     ? "text-white hover:bg-white hover:text-[var(--jet)]"
                     : "text-[var(--jet)] hover:bg-white"
@@ -115,6 +118,7 @@ function HeaderContent({ pathname }: { pathname: string }) {
                   className="ml-2 inline-block h-[6px] w-[6px] rotate-45 border-b-2 border-r-2 border-current align-[3px]"
                 />
               </button>
+
               {servicesOpen && (
                 <div className="absolute left-1/2 top-full z-50 w-[min(760px,92vw)] -translate-x-[30%] pt-[18px]">
                   <div
@@ -171,14 +175,14 @@ function HeaderContent({ pathname }: { pathname: string }) {
               )}
             </div>
 
-            {navLinks.map((link) => {
+            {displayLinks.map((link) => {
               const active = pathname === link.href;
               return (
                 <Link
                   key={link.href}
                   href={link.href}
                   aria-current={active ? "page" : undefined}
-                  className={`rounded-full px-[15px] py-[9px] text-[0.93rem] font-semibold no-underline ${
+                  className={`whitespace-nowrap rounded-full px-[14px] py-[9px] text-[0.93rem] font-semibold no-underline ${
                     active
                       ? onDark
                         ? "bg-white !text-[var(--jet)]"
@@ -196,7 +200,7 @@ function HeaderContent({ pathname }: { pathname: string }) {
 
           <div
             ref={trackRef}
-            className="relative ml-auto flex items-center gap-2 min-[1101px]:ml-0"
+            className="relative ml-auto flex items-center gap-2 min-[1150px]:ml-0"
           >
             <button
               type="button"
@@ -207,7 +211,7 @@ function HeaderContent({ pathname }: { pathname: string }) {
               aria-expanded={trackOpen}
               aria-controls="trackPop"
               title="Track a shipment"
-              className={`grid h-11 w-11 place-items-center rounded-full border-[1.5px] ${
+              className={`grid h-11 w-11 shrink-0 place-items-center rounded-full border-[1.5px] ${
                 onDark
                   ? "border-white/40 bg-transparent text-white"
                   : "border-[var(--line)] bg-white text-[var(--jet)]"
@@ -220,7 +224,7 @@ function HeaderContent({ pathname }: { pathname: string }) {
               href="/quote"
               variant="red"
               size="sm"
-              className="max-[1100px]:hidden"
+              className="max-[1150px]:hidden whitespace-nowrap"
             >
               Get a quote
             </ButtonLink>
@@ -233,7 +237,7 @@ function HeaderContent({ pathname }: { pathname: string }) {
               }}
               aria-expanded={menuOpen}
               aria-controls="mobile-menu"
-              className="ml-1 inline-flex items-center gap-2 rounded-full bg-[var(--jet)] px-[18px] py-[10px] text-[0.9rem] font-bold text-white min-[1101px]:hidden"
+              className="ml-1 inline-flex shrink-0 items-center gap-2 rounded-full bg-[var(--jet)] px-[18px] py-[10px] text-[0.9rem] font-bold text-white min-[1150px]:hidden"
             >
               <Menu className="h-4 w-4" /> Menu
             </button>

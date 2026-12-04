@@ -40,21 +40,24 @@ interface AdminSidebarProps {
   onClose?: () => void;
 }
 
-const navItems: { id: AdminTab; label: string; icon: typeof LayoutDashboard }[] =
-  [
-    { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
-    { id: "services", label: "Services", icon: Boxes },
-    { id: "forms", label: "Forms", icon: ClipboardList },
-    { id: "quotes", label: "Quotes", icon: FileText },
-    { id: "tracking", label: "Tracking", icon: PackageSearch },
-    { id: "bookings", label: "Bookings", icon: Package },
-    { id: "invoices", label: "Invoices", icon: Receipt },
-    { id: "partners", label: "Partners", icon: Handshake },
-    { id: "offers", label: "Offers", icon: Tag },
-    { id: "rates", label: "Rate Sheet", icon: FileSpreadsheet },
-    { id: "blogs", label: "Blogs", icon: Newspaper },
-    { id: "settings", label: "Settings", icon: Settings },
-  ];
+const navItems: {
+  id: AdminTab;
+  label: string;
+  icon: typeof LayoutDashboard;
+}[] = [
+  { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { id: "services", label: "Services", icon: Boxes },
+  { id: "forms", label: "Forms", icon: ClipboardList },
+  { id: "quotes", label: "Quotes", icon: FileText },
+  { id: "tracking", label: "Tracking", icon: PackageSearch },
+  { id: "bookings", label: "Bookings", icon: Package },
+  { id: "invoices", label: "Invoices", icon: Receipt },
+  { id: "partners", label: "Partners", icon: Handshake },
+  { id: "offers", label: "Offers", icon: Tag },
+  { id: "rates", label: "Rate Sheet", icon: FileSpreadsheet },
+  { id: "blogs", label: "Blogs", icon: Newspaper },
+  { id: "settings", label: "Settings", icon: Settings },
+];
 
 export default function AdminSidebar({
   activeTab,
