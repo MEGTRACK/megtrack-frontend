@@ -1320,6 +1320,7 @@ ol.route-steps span {
     border: 2px solid var(--red);
   }
 }
+
 /* Add to globals.css */
 .rv-track {
   display: flex;
@@ -1612,4 +1613,41 @@ ol.route-steps span {
 .dark ul.checks li::after,
 .qcard ul.checks li::after {
   border-color: var(--pink);
+}
+
+/* Legal Page Typography */
+.legal-content h2 {
+  @apply text-2xl font-bold text-[var(--jet)] mt-10 mb-4;
+  font-family: var(--f-d);
+}
+.legal-content h3 {
+  @apply text-xl font-bold text-[var(--jet)] mt-8 mb-3;
+}
+.legal-content p {
+  @apply text-[1.05rem] text-[#4a3b3d] mb-5;
+}
+.legal-content ul {
+  @apply list-disc list-outside ml-6 mb-6 space-y-2 text-[1.05rem] text-[#4a3b3d];
+}
+.legal-content ol {
+  @apply list-decimal list-outside ml-6 mb-6 space-y-2 text-[1.05rem] text-[#4a3b3d];
+}
+.legal-content strong {
+  @apply font-bold text-[var(--jet)];
+}
+.legal-content a {
+  @apply text-[var(--red)] font-semibold underline hover:text-[var(--red-deep)] transition-colors;
+}
+.legal-content .table-wrap {
+  @apply w-full overflow-x-auto mb-6;
+}
+.legal-content table {
+  @apply w-full text-left border-collapse min-w-[500px];
+}
+.legal-content th,
+.legal-content td {
+  @apply border border-[var(--line)] p-4 text-[0.95rem];
+}
+.legal-content th {
+  @apply bg-[#fcf9f9] font-bold text-[var(--jet)];
 }
