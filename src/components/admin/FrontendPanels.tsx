@@ -8,6 +8,7 @@ import {
   fetchContacts,
   updateContact,
   deleteContact,
+  changeAdminPassword,
   type Partner,
   type PartnerStatus,
   type Contact,
@@ -439,7 +440,188 @@ export function BlogsPanel() {
   return <Placeholder title="Blogs" />;
 }
 export function SettingsPanel() {
-  return <Placeholder title="Settings" />;
+  const [saved, setSaved] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [pwLoading, setPwLoading] = useState(false);
+  const [pwMessage, setPwMessage] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
+
+  async function handlePasswordChange(e: React.FormEvent) {
+    e.preventDefault();
+    setPwMessage(null);
+
+    if (newPassword.length < 4) {
+      setPwMessage({
+        type: "error",
+        text: "New password must be at least 4 characters.",
+      });
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      setPwMessage({
+        type: "error",
+        text: "New password and confirmation do not match.",
+      });
+      return;
+    }
+
+    setPwLoading(true);
+    try {
+      const username =
+        (typeof window !== "undefined" &&
+          localStorage.getItem("megtrackAdminUser")) ||
+        "admin";
+      const res = await changeAdminPassword(
+        currentPassword,
+        newPassword,
+        username,
+      );
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setPwMessage({
+        type: "success",
+        text: res.message || "Password updated successfully.",
+      });
+    } catch (err) {
+      setPwMessage({
+        type: "error",
+        text:
+          err instanceof Error ? err.message : "Failed to update password.",
+      });
+    } finally {
+      setPwLoading(false);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="bg-white p-4 sm:p-6 lg:p-8 rounded-2xl border border-[#e6e1e2] shadow-sm space-y-6">
+        <div className="pb-4 border-b border-[#e6e1e2]">
+          <h2 className="text-xl font-bold text-[#211414] m-0">Settings</h2>
+          <p className="text-xs text-[#5c5458] mt-1 m-0">
+            MEGTRACK admin portal &amp; backend connection
+          </p>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-2xl">
+          <div>
+            <label className="block text-xs font-semibold text-[#211414] mb-1.5">
+              Portal Name
+            </label>
+            <input
+              defaultValue="MEGTRACK Freight Forwarding"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-[#e6e1e2] text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-[#211414] mb-1.5">
+              Backend API URL
+            </label>
+            <input
+              readOnly
+              value={process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000"}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-[#e6e1e2] bg-[#f5f5f6] text-sm text-[#5c5458]"
+            />
+          </div>
+        </div>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setSaved(true)}
+            className="bg-[#d1293b] hover:bg-[#b81f31] text-white text-xs font-bold px-5 py-2.5 rounded-xl transition cursor-pointer"
+          >
+            Save Settings
+          </button>
+          {saved && (
+            <span className="text-xs font-semibold text-[#1e7a4f]">
+              Saved locally
+            </span>
+          )}
+        </div>
+      </div>
+
+      <div className="bg-white p-8 rounded-2xl border border-[#e6e1e2] shadow-sm space-y-6">
+        <div className="pb-4 border-b border-[#e6e1e2]">
+          <h2 className="text-xl font-bold text-[#211414] m-0">
+            Change Admin Password
+          </h2>
+          <p className="text-xs text-[#5c5458] mt-1 m-0">
+            Updates the bcrypt-encrypted admin password in megtrack-backend
+          </p>
+        </div>
+
+        {pwMessage && (
+          <div
+            className={`p-4 rounded-xl text-xs font-semibold border max-w-2xl ${
+              pwMessage.type === "success"
+                ? "bg-[#1e7a4f]/10 text-[#1e7a4f] border-[#1e7a4f]/25"
+                : "bg-[#d1293b]/10 text-[#b81f31] border-[#d1293b]/25"
+            }`}
+          >
+            {pwMessage.text}
+          </div>
+        )}
+
+        <form onSubmit={handlePasswordChange} className="space-y-4 max-w-2xl">
+          <div>
+            <label className="block text-xs font-semibold text-[#211414] mb-1.5">
+              Current Password
+            </label>
+            <input
+              type="password"
+              required
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+              placeholder="Enter current password"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-[#e6e1e2] text-sm focus:outline-none focus:border-[#d1293b]"
+            />
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-[#211414] mb-1.5">
+                New Password
+              </label>
+              <input
+                type="password"
+                required
+                minLength={4}
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="Min 4 characters"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#e6e1e2] text-sm focus:outline-none focus:border-[#d1293b]"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-[#211414] mb-1.5">
+                Confirm New Password
+              </label>
+              <input
+                type="password"
+                required
+                minLength={4}
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="Re-enter new password"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#e6e1e2] text-sm focus:outline-none focus:border-[#d1293b]"
+              />
+            </div>
+          </div>
+          <button
+            type="submit"
+            disabled={pwLoading}
+            className="bg-[#211414] hover:bg-[#d1293b] text-white text-xs font-bold px-5 py-2.5 rounded-xl transition cursor-pointer disabled:opacity-60"
+          >
+            {pwLoading ? "Updating Password..." : "Update Password"}
+          </button>
+        </form>
+      </div>
+    </div>
+  );
 }
 
 function Placeholder({ title }: { title: string }) {

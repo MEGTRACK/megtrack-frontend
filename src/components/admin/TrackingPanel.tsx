@@ -92,7 +92,7 @@ export default function TrackingPanel() {
 
   return (
     <div className="space-y-6">
-      <div className="bg-white p-8 rounded-2xl border border-[#e6e1e2] shadow-sm space-y-6">
+      <div className="bg-white p-4 sm:p-6 lg:p-8 rounded-2xl border border-[#e6e1e2] shadow-sm space-y-6">
         <div className="flex items-center gap-3 pb-6 border-b border-[#e6e1e2]">
           <div className="p-3 bg-[#211414] text-white rounded-xl shadow-sm">
             <PackageSearch size={22} />
