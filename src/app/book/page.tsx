@@ -18,13 +18,13 @@ import {
 import { fetchRateSheet, type RateSheetRate } from "@/lib/api";
 
 const INDIAN_STATES = [
+  { value: "DL", label: "Delhi" },
   { value: "PB", label: "Punjab" },
   { value: "HR", label: "Haryana" },
   { value: "RJ", label: "Rajasthan" },
   { value: "GJ", label: "Gujarat" },
   { value: "BOM", label: "Maharashtra (Mumbai)" },
   { value: "UP", label: "Uttar Pradesh" },
-  { value: "DL", label: "Delhi" },
   { value: "KA", label: "Karnataka" },
   { value: "TN", label: "Tamil Nadu" },
   { value: "TS", label: "Telangana" },
@@ -59,7 +59,7 @@ const AU_STATE_TO_ZONE: Record<string, string> = {
 };
 
 // States that belong to the "Origin" block in the rate sheet
-const ORIGIN_STATES = ["PB", "HR", "RJ", "GJ", "BOM", "UP"];
+const ORIGIN_STATES = ["PB", "HR", "RJ", "GJ", "BOM", "UP", "DL"];
 
 export default function BookShipmentPage() {
   const [step, setStep] = useState(1);
