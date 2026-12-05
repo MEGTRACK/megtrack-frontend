@@ -8,16 +8,16 @@ import DashboardOverview from "@/components/admin/DashboardOverview";
 import QuotesPanel from "@/components/admin/QuotesPanel";
 import TrackingPanel from "@/components/admin/TrackingPanel";
 import BlogManager from "@/components/admin/BlogManager";
+import InvoicesPanel from "@/components/admin/InvoicesPanel"; // 👈 Add this
 import {
   ServicesPanel,
   FormsPanel,
   BookingsPanel,
-  InvoicesPanel,
   PartnersPanel,
   OffersPanel,
   RatesPanel,
   SettingsPanel,
-} from "@/components/admin/FrontendPanels";
+} from "@/components/admin/FrontendPanels"; // 👈 Remove InvoicesPanel from here
 
 export default function AdminPage() {
   const router = useRouter();

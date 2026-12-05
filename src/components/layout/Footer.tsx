@@ -39,6 +39,14 @@ const COMPANY = [
   { href: "/quote", label: "Request a quote" },
 ];
 
+const LEGAL = [
+  { href: "/privacy", label: "Privacy Policy" },
+  { href: "/terms", label: "Terms & Conditions" },
+  { href: "/shipping-policy", label: "Shipping Policy" },
+  { href: "/refund-cancellation", label: "Refunds & Cancellation" },
+  { href: "/mandatory-policy", label: "Customs & Declarations" },
+];
+
 // Keep in sync with the latest 4 posts (HTML used title.split(":")[0]).
 const BLOG = [
   {
@@ -99,7 +107,7 @@ export async function Footer() {
           </div>
         </div>
 
-        <div className="grid grid-cols-[1.3fr_repeat(4,1fr)] gap-8 py-12 max-[1000px]:grid-cols-2 max-[560px]:grid-cols-1">
+        <div className="grid grid-cols-[1.3fr_repeat(5,1fr)] gap-8 py-12 max-[1100px]:grid-cols-3 max-[760px]:grid-cols-2 max-[560px]:grid-cols-1">
           <div>
             <Image
               src="/megtrack-logo.png"
@@ -131,25 +139,24 @@ export async function Footer() {
               { href: "/blog", label: "All articles", bold: true },
             ]}
           />
+          <FootCol title="Legal" links={LEGAL} />
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#3a2627] pt-[22px] text-[0.84rem] text-[#a99496]">
           <span>
             © {year} MEGTRACK Freight Forwarding. All rights reserved.
           </span>
-          <span>
-            <Link href="/privacy" className="hover:text-white hover:underline">
-              Privacy
-            </Link>
-            {" \u00a0 "}
-            <Link href="/privacy" className="hover:text-white hover:underline">
-              Terms
-            </Link>
-            {" \u00a0 "}
-            <Link href="/privacy" className="hover:text-white hover:underline">
-              Accessibility
-            </Link>
-          </span>
+          <nav aria-label="Legal" className="flex flex-wrap gap-x-4 gap-y-1">
+            {LEGAL.map((l) => (
+              <Link
+                key={l.href}
+                href={l.href}
+                className="hover:text-white hover:underline"
+              >
+                {l.label}
+              </Link>
+            ))}
+          </nav>
           <BackToTop />
         </div>
       </Container>
