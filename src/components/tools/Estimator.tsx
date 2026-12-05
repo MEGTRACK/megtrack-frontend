@@ -1,12 +1,23 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
+import { fetchRateSheet, type RateSheetRate } from "@/lib/api";
 
-// SAMPLE rates; MEGTRACK to supply
-const RATES = { base: 25, perKg: 11, regional: 15 };
 const DIVISOR = 5000;
 const THRESHOLD = 1000;
+
+// States that belong to the "Origin" block in the rate sheet
+const ORIGIN_STATES = ["PB", "HR", "RJ", "GJ", "BOM", "UP"];
+
+const AUSTRALIAN_CITIES = [
+  { name: "Melbourne (VIC)", zone: "ZONE 1" },
+  { name: "Sydney (NSW)", zone: "ZONE 2" },
+  { name: "Brisbane (QLD)", zone: "ZONE 2" },
+  { name: "Perth (WA)", zone: "ZONE 2" },
+  { name: "Adelaide (SA)", zone: "ZONE 2" },
+];
+
 const aud = (n: number) =>
   n.toLocaleString("en-AU", {
     style: "currency",
@@ -15,18 +26,67 @@ const aud = (n: number) =>
   });
 
 export function Estimator() {
-  const [dest, setDest] = useState("metro");
+  const [originState, setOriginState] = useState("PB");
+  const [destCity, setDestCity] = useState("Melbourne (VIC)");
   const [kg, setKg] = useState(10);
   const [l, setL] = useState(50);
   const [w, setW] = useState(40);
   const [h, setH] = useState(30);
   const [val, setVal] = useState(300);
 
+  // Rate sheet data
+  const [rates, setRates] = useState<RateSheetRate[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function load() {
+      try {
+        const sheet = await fetchRateSheet();
+        if (!cancelled && sheet) setRates(sheet.rates);
+      } catch (err) {
+        console.error("Failed to load rates", err);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const vol = (l * w * h) / DIVISOR;
   const cw = Math.ceil(Math.max(kg, vol) * 2) / 2;
-  const p =
-    RATES.base + RATES.perKg * cw + (dest === "regional" ? RATES.regional : 0);
   const over = val > THRESHOLD;
+
+  // Determine rate target
+  const isOrigin = ORIGIN_STATES.includes(originState);
+  const targetGroup = isOrigin ? "ORIGIN" : "REST_OF_INDIA";
+  const cityData = AUSTRALIAN_CITIES.find((c) => c.name === destCity);
+  const targetZone = cityData ? cityData.zone : "ZONE 1";
+
+  // Filter rates based on group and zone
+  const availableRates = rates
+    .filter((r) => r.zoneGroup === targetGroup)
+    .filter((r) => {
+      const expectedZoneName =
+        targetGroup === "REST_OF_INDIA" ? `${targetZone} (REST)` : targetZone;
+      return r.zoneName === expectedZoneName;
+    })
+    .sort((a, b) => a.weightFrom - b.weightFrom);
+
+  // Find the matching slab
+  const matchedSlab = availableRates.find((r) => {
+    if (r.weightTo === null || r.weightTo === undefined)
+      return cw >= r.weightFrom;
+    return cw >= r.weightFrom && cw <= r.weightTo;
+  });
+
+  // Calculate price
+  const ratePerKg = matchedSlab ? matchedSlab.pricePerKg : 0;
+  const p = cw * ratePerKg;
+
   const num =
     (set: (n: number) => void) => (e: React.ChangeEvent<HTMLInputElement>) =>
       set(parseFloat(e.target.value) || 0);
@@ -46,19 +106,32 @@ export function Estimator() {
         <div className="f2">
           <div>
             <label htmlFor="eFrom">Shipping from</label>
-            <select id="eFrom" defaultValue="india">
-              <option value="india">India</option>
+            <select
+              id="eFrom"
+              value={originState}
+              onChange={(e) => setOriginState(e.target.value)}
+            >
+              <option value="PB">Punjab (PB)</option>
+              <option value="HR">Haryana (HR)</option>
+              <option value="RJ">Rajasthan (RJ)</option>
+              <option value="GJ">Gujarat (GJ)</option>
+              <option value="BOM">Mumbai / Maharashtra (BOM)</option>
+              <option value="UP">Uttar Pradesh (UP)</option>
+              <option value="OTHER">Rest of India</option>
             </select>
           </div>
           <div>
             <label htmlFor="eDest">Delivering to</label>
             <select
               id="eDest"
-              value={dest}
-              onChange={(e) => setDest(e.target.value)}
+              value={destCity}
+              onChange={(e) => setDestCity(e.target.value)}
             >
-              <option value="metro">Capital city</option>
-              <option value="regional">Regional area</option>
+              {AUSTRALIAN_CITIES.map((c) => (
+                <option key={c.name} value={c.name}>
+                  {c.name} ({c.zone})
+                </option>
+              ))}
             </select>
           </div>
         </div>
@@ -125,13 +198,23 @@ export function Estimator() {
       >
         <span className="text-[#c9b8ba]">Estimated price</span>
         <div className="my-1.5 font-display text-[clamp(2rem,4vw,2.8rem)] font-extrabold leading-[1.05] [font-stretch:115%]">
-          {cw > 0 ? `${aud(p * 0.92)} – ${aud(p * 1.08)}` : "—"}
+          {loading
+            ? "Loading..."
+            : cw > 0 && matchedSlab
+              ? `${aud(p * 0.92)} – ${aud(p * 1.08)}`
+              : "Unavailable"}
         </div>
         <ul className="m-0 mt-[18px] grid list-none gap-2 p-0 text-[0.92rem]">
           <li className="flex justify-between gap-3 border-b border-[#3a2627] pb-2">
             <span>Chargeable weight</span>
             <b>
               {cw.toFixed(1)} kg{vol > kg ? " (by size)" : ""}
+            </b>
+          </li>
+          <li className="flex justify-between gap-3 border-b border-[#3a2627] pb-2">
+            <span>Base rate</span>
+            <b>
+              {matchedSlab ? `A$${matchedSlab.pricePerKg.toFixed(2)}/kg` : "—"}
             </b>
           </li>
           <li className="flex justify-between gap-3 border-b border-[#3a2627] pb-2">
@@ -153,12 +236,9 @@ export function Estimator() {
           </Link>
         </div>
         <p className="mt-auto pt-[18px] text-[0.8rem] text-[#b9a5a7]">
-          Sample rates for preview{" "}
-          <span className="rounded-[3px] bg-[#FFF1C2] px-1 text-[0.86em] font-medium text-[#5B4300]">
-            [MEGTRACK to supply]
-          </span>
-          . Chargeable weight is the greater of actual weight and L×W×H÷
-          {DIVISOR}. Duty, GST and biosecurity charges are not included.
+          Live rates based on current rate sheet. Chargeable weight is the
+          greater of actual weight and L×W×H÷{DIVISOR}. Duty, GST and
+          biosecurity charges are not included.
         </p>
       </div>
     </div>

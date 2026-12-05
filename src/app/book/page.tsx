@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -15,6 +15,7 @@ import {
   Plus,
   Trash2,
 } from "lucide-react";
+import { fetchRateSheet, type RateSheetRate } from "@/lib/api";
 
 const INDIAN_STATES = [
   { value: "PB", label: "Punjab" },
@@ -44,6 +45,21 @@ const AU_STATES = [
   "Australian Capital Territory",
   "Northern Territory",
 ];
+
+// Map Australian states to their respective Zones in the rate sheet
+const AU_STATE_TO_ZONE: Record<string, string> = {
+  Victoria: "ZONE 1",
+  "New South Wales": "ZONE 2",
+  Queensland: "ZONE 2",
+  "Western Australia": "ZONE 2",
+  "South Australia": "ZONE 2",
+  Tasmania: "ZONE 2",
+  "Australian Capital Territory": "ZONE 2",
+  "Northern Territory": "ZONE 2",
+};
+
+// States that belong to the "Origin" block in the rate sheet
+const ORIGIN_STATES = ["PB", "HR", "RJ", "GJ", "BOM", "UP"];
 
 export default function BookShipmentPage() {
   const [step, setStep] = useState(1);
@@ -85,6 +101,28 @@ export default function BookShipmentPage() {
     useState("Personal Effects");
   const [rateResult, setRateResult] = useState<any>(null);
 
+  // Rate sheet data
+  const [rates, setRates] = useState<RateSheetRate[]>([]);
+  const [ratesLoading, setRatesLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function load() {
+      try {
+        const sheet = await fetchRateSheet();
+        if (!cancelled && sheet) setRates(sheet.rates);
+      } catch (err) {
+        console.error("Failed to load rates", err);
+      } finally {
+        if (!cancelled) setRatesLoading(false);
+      }
+    }
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const addBox = () =>
     setBoxes([
       ...boxes,
@@ -117,27 +155,71 @@ export default function BookShipmentPage() {
   const chargeableWeight = Math.ceil(Math.max(totalWeight, totalVolWt));
 
   const handleCalculateRate = async () => {
-    if (!shipper.shipperState)
+    if (!shipper.shipperState) {
       return setError("Please select the pickup state in India.");
+    }
+    if (!receiver.receiverState) {
+      return setError("Please select the delivery state in Australia.");
+    }
     setError("");
+
+    // Ensure rates are loaded
+    if (ratesLoading || rates.length === 0) {
+      return setError(
+        "Rate sheet is currently unavailable. Please try again in a moment.",
+      );
+    }
+
     setLoading(true);
     try {
-      // 🚀 DUMMY RATE CALCULATION (AUD)
-      await new Promise((resolve) => setTimeout(resolve, 800));
-      const dummyRate = {
-        success: true,
-        data: {
-          zone: "Zone 2",
-          pricePerKg: 18.5, // AUD
-          totalPrice: chargeableWeight * 18.5,
-        },
-      };
-      if (dummyRate.success) {
-        setRateResult(dummyRate.data);
-        setStep(4);
+      await new Promise((resolve) => setTimeout(resolve, 600));
+
+      // 1. Determine target group (Origin vs Rest of India)
+      const isOrigin = ORIGIN_STATES.includes(shipper.shipperState);
+      const targetGroup = isOrigin ? "ORIGIN" : "REST_OF_INDIA";
+
+      // 2. Determine target zone based on Australian state
+      const targetZone = AU_STATE_TO_ZONE[receiver.receiverState] || "ZONE 2";
+
+      // 3. Filter available rates for this group and zone
+      const availableRates = rates
+        .filter((r) => r.zoneGroup === targetGroup)
+        .filter((r) => {
+          const expectedZoneName =
+            targetGroup === "REST_OF_INDIA"
+              ? `${targetZone} (REST)`
+              : targetZone;
+          return r.zoneName === expectedZoneName;
+        })
+        .sort((a, b) => a.weightFrom - b.weightFrom);
+
+      // 4. Find matching slab for chargeable weight
+      const matchedSlab = availableRates.find((r) => {
+        if (r.weightTo === null || r.weightTo === undefined)
+          return chargeableWeight >= r.weightFrom;
+        return (
+          chargeableWeight >= r.weightFrom && chargeableWeight <= r.weightTo
+        );
+      });
+
+      if (!matchedSlab) {
+        return setError(
+          `No rates available for ${chargeableWeight}kg from ${shipper.shipperState} to ${receiver.receiverState}. Please contact support.`,
+        );
       }
+
+      // 5. Calculate final price
+      const totalPrice = chargeableWeight * matchedSlab.pricePerKg;
+
+      setRateResult({
+        zone: targetZone,
+        pricePerKg: matchedSlab.pricePerKg,
+        totalPrice: totalPrice,
+      });
+      setStep(4);
     } catch (err: any) {
-      setError("Failed to calculate rate.");
+      console.error(err);
+      setError("Failed to calculate rate. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -147,7 +229,7 @@ export default function BookShipmentPage() {
     setError("");
     setLoading(true);
     try {
-      // 🚀 DUMMY BOOKING CONFIRMATION
+      // 🚀 DUMMY BOOKING CONFIRMATION (You can replace this with a real API call to save the booking)
       await new Promise((resolve) => setTimeout(resolve, 1000));
       const dummyBooking = {
         awbNo: `MEG-${Math.floor(Math.random() * 1000000)
@@ -650,10 +732,10 @@ export default function BookShipmentPage() {
               </button>
               <button
                 onClick={handleCalculateRate}
-                disabled={loading || chargeableWeight <= 0}
+                disabled={loading || chargeableWeight <= 0 || ratesLoading}
                 className="group bg-[#d1293b] hover:bg-[#b81f31] text-white font-bold text-sm py-3.5 px-8 rounded-xl transition-all duration-200 shadow-md flex items-center gap-2 disabled:opacity-50"
               >
-                {loading ? (
+                {loading || ratesLoading ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" /> Calculating...
                   </>
@@ -731,11 +813,13 @@ export default function BookShipmentPage() {
               </div>
               <div className="flex justify-between text-sm mb-2">
                 <span>Rate per KG</span>
-                <span className="font-mono">AUD ${rateResult.pricePerKg}</span>
+                <span className="font-mono">
+                  AUD ${Number(rateResult.pricePerKg).toFixed(2)}
+                </span>
               </div>
               <div className="flex justify-between text-xl font-black pt-4 border-t border-white/20 mt-4 text-[#d1293b]">
                 <span>Total Amount</span>
-                <span>AUD ${rateResult.totalPrice.toFixed(2)}</span>
+                <span>AUD ${Number(rateResult.totalPrice).toFixed(2)}</span>
               </div>
             </div>
             <div className="flex justify-between items-center pt-6 border-t border-[#e6e1e2]">
