@@ -14,6 +14,7 @@ import {
   type Contact,
   type ContactStatus,
 } from "@/lib/api";
+import RateSheetUploader from "./RateSheetUploader";
 
 const PARTNER_STATUS_OPTIONS = [
   "new",
@@ -416,7 +417,7 @@ function ContactsList() {
   );
 }
 
-/* ---------------- Placeholders for other tabs ---------------- */
+/* ---------------- Other tabs ---------------- */
 
 export function ServicesPanel() {
   return <Placeholder title="Services" />;
@@ -433,12 +434,16 @@ export function PartnersPanel() {
 export function OffersPanel() {
   return <Placeholder title="Offers" />;
 }
+
+/** Rate Sheet tab — fully wired. */
 export function RatesPanel() {
-  return <Placeholder title="Rates" />;
+  return <RateSheetUploader />;
 }
+
 export function BlogsPanel() {
   return <Placeholder title="Blogs" />;
 }
+
 export function SettingsPanel() {
   const [saved, setSaved] = useState(false);
   const [currentPassword, setCurrentPassword] = useState("");
@@ -491,8 +496,7 @@ export function SettingsPanel() {
     } catch (err) {
       setPwMessage({
         type: "error",
-        text:
-          err instanceof Error ? err.message : "Failed to update password.",
+        text: err instanceof Error ? err.message : "Failed to update password.",
       });
     } finally {
       setPwLoading(false);

@@ -87,6 +87,65 @@ export interface Contact extends CreateContactPayload {
   updatedAt?: string;
 }
 
+/* ---------- Rate Sheet ---------- */
+
+export interface RateSheetZone {
+  name: string;
+  group: string;
+  states: string[];
+}
+
+export interface RateSheetRate {
+  zoneName: string;
+  zoneGroup: string;
+  slabLabel: string;
+  weightFrom: number;
+  weightTo: number | null;
+  pricePerKg: number;
+  unit: string;
+}
+
+export interface RateSheet {
+  _id: string;
+  title: string;
+  companyName: string;
+  address?: string;
+  transitTime?: string;
+  currency?: string;
+  zones: RateSheetZone[];
+  rates: RateSheetRate[];
+  isActive: boolean;
+  uploadedAt: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface UploadRateSheetResult {
+  success: boolean;
+  message: string;
+  summary: {
+    zones: number;
+    rates: number;
+    rateSheetId: string;
+  };
+}
+
+export interface CalculateRateResult {
+  success: boolean;
+  data: {
+    weight: number;
+    state: string;
+    zone: string;
+    slabLabel: string;
+    pricePerKg: number;
+    totalPrice: number;
+    currency: string;
+    transitTime: string;
+  };
+}
+
+/* ---------- core fetch helper ---------- */
+
 async function apiFetch<T>(path: string, options?: RequestInit): Promise<T> {
   const res = await fetch(`${API_URL}${path}`, {
     ...options,
@@ -107,13 +166,15 @@ async function apiFetch<T>(path: string, options?: RequestInit): Promise<T> {
           : String(parsed.message);
       }
     } catch {
-      // keep raw text
+      /* keep raw text */
     }
     throw new Error(message);
   }
 
   return res.json() as Promise<T>;
 }
+
+/* ---------- Tracking / Quotes ---------- */
 
 export function fetchTracking(trackingNumber: string): Promise<Shipment> {
   return apiFetch<Shipment>(`/tracking/${encodeURIComponent(trackingNumber)}`);
@@ -168,7 +229,7 @@ export function addShipmentEvent(
   );
 }
 
-/* ---------- Partners API ---------- */
+/* ---------- Partners ---------- */
 
 export function createPartner(payload: CreatePartnerPayload): Promise<Partner> {
   return apiFetch<Partner>("/partners", {
@@ -197,7 +258,7 @@ export function deletePartner(id: string): Promise<{ ok: boolean }> {
   });
 }
 
-/* ---------- Contacts API ---------- */
+/* ---------- Contacts ---------- */
 
 export function createContact(payload: CreateContactPayload): Promise<Contact> {
   return apiFetch<Contact>("/contacts", {
@@ -226,7 +287,7 @@ export function deleteContact(id: string): Promise<{ ok: boolean }> {
   });
 }
 
-/* ---------- Admin Auth API ---------- */
+/* ---------- Admin Auth ---------- */
 
 export function adminLogin(
   username: string,
@@ -249,7 +310,7 @@ export function changeAdminPassword(
   });
 }
 
-/* ---------- Blogs API ---------- */
+/* ---------- Blogs ---------- */
 
 import type { AdminBlogPost } from "@/lib/blogStore";
 
@@ -288,5 +349,86 @@ export function updateBlog(
 export function deleteBlog(id: string): Promise<{ ok: boolean }> {
   return apiFetch<{ ok: boolean }>(`/blogs/${encodeURIComponent(id)}`, {
     method: "DELETE",
+  });
+}
+
+/* ---------- Rate Sheet ---------- */
+
+/** GET /rates — returns the active sheet or null on 404. */
+export async function fetchRateSheet(): Promise<RateSheet | null> {
+  const res = await fetch(`${API_URL}/rates`, { cache: "no-store" });
+  if (res.status === 404) return null;
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    let message = text || `Request failed with status ${res.status}`;
+    try {
+      const parsed = JSON.parse(text);
+      if (parsed?.message) {
+        message = Array.isArray(parsed.message)
+          ? parsed.message.join(", ")
+          : String(parsed.message);
+      }
+    } catch {
+      /* keep raw */
+    }
+    throw new Error(message);
+  }
+  const json = (await res.json()) as { success: boolean; rateSheet: RateSheet };
+  return json.rateSheet ?? null;
+}
+
+/** POST /rates/upload — multipart upload, replaces all existing data. */
+export async function uploadRateSheet(
+  file: File,
+): Promise<UploadRateSheetResult> {
+  const fd = new FormData();
+  fd.append("file", file);
+
+  const res = await fetch(`${API_URL}/rates/upload`, {
+    method: "POST",
+    body: fd,
+    // Do NOT set Content-Type; browser sets boundary for multipart.
+  });
+
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    let message = text || `Upload failed with status ${res.status}`;
+    try {
+      const parsed = JSON.parse(text);
+      if (parsed?.message) {
+        message = Array.isArray(parsed.message)
+          ? parsed.message.join(", ")
+          : String(parsed.message);
+      }
+    } catch {
+      /* keep raw */
+    }
+    throw new Error(message);
+  }
+
+  return (await res.json()) as UploadRateSheetResult;
+}
+
+/** DELETE /rates — removes every stored rate sheet. */
+export async function clearRateSheet(): Promise<{
+  success: boolean;
+  deleted: number;
+}> {
+  const res = await fetch(`${API_URL}/rates`, { method: "DELETE" });
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    throw new Error(text || `Delete failed with status ${res.status}`);
+  }
+  return res.json();
+}
+
+/** POST /rates/calculate — price for a weight + origin state. */
+export function calculateRate(
+  weight: number,
+  state: string,
+): Promise<CalculateRateResult> {
+  return apiFetch<CalculateRateResult>("/rates/calculate", {
+    method: "POST",
+    body: JSON.stringify({ weight, state }),
   });
 }
