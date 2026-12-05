@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { PageHero } from "@/components/ui/PageHero";
+import { MessageCircle } from "lucide-react";
 import { Section } from "@/components/ui/Section";
 import {
   type AdminBlogBlock,
@@ -254,20 +254,62 @@ export function BlogPostClient({ slug }: { slug: string }) {
 
   if (!post) return null;
 
+  const crumbs = [
+    { label: "Home", href: "/" },
+    { label: "Blog", href: "/blog" },
+    { label: post.tag || post.category },
+    { label: post.title },
+  ];
+
   return (
-    <>
-      <PageHero
-        crumbs={[
-          { label: "Blog", href: "/blog" },
-          { label: post.tag || post.category },
-          { label: post.title },
-        ]}
-        title={post.title}
-        lead={post.description}
-      />
-      <Section className="!pt-12 !pb-20 max-[760px]:!pt-8 max-[760px]:!pb-14">
-        <article className="w-full max-w-none text-[1.06rem] leading-[1.75]">
-          <div className="mb-6 flex flex-wrap items-center gap-3 text-sm text-[var(--muted)]">
+    <Section className="!pt-10 !pb-20 max-[760px]:!pt-6 max-[760px]:!pb-14">
+      <article className="w-full max-w-none text-[1.06rem] leading-[1.75]">
+        {post.bannerImage && (
+          <img
+            src={post.bannerImage}
+            alt={post.bannerImageAlt || post.title}
+            className="mb-8 w-full rounded-2xl border border-[var(--line)] object-cover"
+          />
+        )}
+
+        <header className="mb-8 space-y-4">
+          <nav className="crumbs" aria-label="Breadcrumb">
+            {crumbs.map((c, i) => (
+              <span key={`${c.label}-${i}`}>
+                {i > 0 && (
+                  <span aria-hidden="true" className="mx-1.5">
+                    /
+                  </span>
+                )}
+                {c.href ? (
+                  <Link href={c.href}>{c.label}</Link>
+                ) : (
+                  <span aria-current="page">{c.label}</span>
+                )}
+              </span>
+            ))}
+          </nav>
+
+          <h1 className="font-display text-[clamp(2rem,4vw,3.2rem)] font-extrabold not-italic leading-[1.08] text-[var(--jet)] [font-stretch:118%]">
+            {post.title}
+          </h1>
+
+          {post.description && (
+            <p className="max-w-none text-[1.1rem] leading-[1.6] text-[var(--muted)]">
+              {post.description}
+            </p>
+          )}
+
+          <div className="ctas pt-2">
+            <Link href="/quote" className="btn btn-red">
+              Request a quote
+            </Link>
+            <Link href="/contact" className="btn btn-line">
+              <MessageCircle aria-hidden="true" /> WhatsApp us
+            </Link>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 pt-2 text-sm text-[var(--muted)]">
             <span className="font-semibold text-[var(--jet)]">
               {post.author?.name || "MEGTRACK Team"}
             </span>
@@ -276,16 +318,9 @@ export function BlogPostClient({ slug }: { slug: string }) {
             <span>·</span>
             <span>{post.readTime}</span>
           </div>
+        </header>
 
-          {post.bannerImage && (
-            <img
-              src={post.bannerImage}
-              alt={post.bannerImageAlt || post.title}
-              className="mb-8 w-full rounded-2xl border border-[var(--line)] object-cover"
-            />
-          )}
-
-          {post.content.map((block, idx) => renderBlock(block, idx))}
+        {post.content.map((block, idx) => renderBlock(block, idx))}
 
           <div className="mt-10 border-t border-[var(--line)] pt-6">
             <b>Related services</b>
@@ -306,6 +341,5 @@ export function BlogPostClient({ slug }: { slug: string }) {
           </div>
         </article>
       </Section>
-    </>
   );
 }
