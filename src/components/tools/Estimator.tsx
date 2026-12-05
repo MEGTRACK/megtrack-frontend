@@ -8,7 +8,8 @@ const DIVISOR = 5000;
 const THRESHOLD = 1000;
 
 // States that belong to the "Origin" block in the rate sheet
-const ORIGIN_STATES = ["PB", "HR", "RJ", "GJ", "BOM", "UP"];
+// ✅ ADDED "DL" to match your updated Excel file
+const ORIGIN_STATES = ["PB", "HR", "RJ", "GJ", "BOM", "UP", "DL"];
 
 const AUSTRALIAN_CITIES = [
   { name: "Melbourne (VIC)", zone: "ZONE 1" },
@@ -26,7 +27,7 @@ const aud = (n: number) =>
   });
 
 export function Estimator() {
-  const [originState, setOriginState] = useState("PB");
+  const [originState, setOriginState] = useState("DL");
   const [destCity, setDestCity] = useState("Melbourne (VIC)");
   const [kg, setKg] = useState(10);
   const [l, setL] = useState(50);
@@ -111,6 +112,7 @@ export function Estimator() {
               value={originState}
               onChange={(e) => setOriginState(e.target.value)}
             >
+              <option value="DL">Delhi (DL)</option>
               <option value="PB">Punjab (PB)</option>
               <option value="HR">Haryana (HR)</option>
               <option value="RJ">Rajasthan (RJ)</option>
