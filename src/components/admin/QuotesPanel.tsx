@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { toast } from "react-toastify";
 import { FileText, Plus, RefreshCw, Search } from "lucide-react";
 import {
   createQuote,
@@ -103,8 +104,11 @@ export default function QuotesPanel() {
       });
       setShowForm(false);
       await loadQuotes();
+      toast.success("Quote created.");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to create quote");
+      const msg = err instanceof Error ? err.message : "Failed to create quote";
+      setError(msg);
+      toast.error(msg);
     } finally {
       setSubmitting(false);
     }
@@ -117,8 +121,11 @@ export default function QuotesPanel() {
       setQuotes((prev) =>
         prev.map((q) => (q._id === id ? { ...q, status } : q)),
       );
+      toast.success(`Quote status updated to ${status}.`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Update failed");
+      const msg = err instanceof Error ? err.message : "Update failed";
+      setError(msg);
+      toast.error(msg);
     } finally {
       setBusyId(null);
     }
@@ -130,8 +137,11 @@ export default function QuotesPanel() {
     try {
       await deleteQuote(id);
       setQuotes((prev) => prev.filter((q) => q._id !== id));
+      toast.success("Quote deleted.");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Delete failed");
+      const msg = err instanceof Error ? err.message : "Delete failed";
+      setError(msg);
+      toast.error(msg);
     } finally {
       setBusyId(null);
     }

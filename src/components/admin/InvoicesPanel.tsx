@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { toast } from "react-toastify";
 import {
   Search,
   RefreshCw,
@@ -127,7 +128,7 @@ export default function InvoicesPanel() {
     const html = buildInvoiceHTML(b);
     const win = window.open("", "_blank", "width=900,height=1100");
     if (!win) {
-      alert("Pop-up blocked. Please allow pop-ups to download the invoice.");
+      toast.error("Pop-up blocked. Please allow pop-ups to download the invoice.");
       return;
     }
     win.document.open();

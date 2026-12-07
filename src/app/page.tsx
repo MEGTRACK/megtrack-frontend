@@ -8,20 +8,21 @@ import { ProcessSection } from "@/components/home/ProcessSection";
 import { ReviewsSlider } from "@/components/home/ReviewsSlider";
 import { BlogPreview } from "@/components/home/BlogPreview";
 import { QuoteBand } from "@/components/home/QuoteBand";
+import { Reveal } from "@/components/ui/Reveal";
 
 export default function HomePage() {
   return (
     <>
       <Hero />
-      <IntroSection />
-      <ServicesBento />
-      <OriginNetwork />
-      <WhyUs />
-      <WhoWeServe />
-      <ProcessSection />
-      <ReviewsSlider />
-      <BlogPreview />
-      <QuoteBand />
+      <Reveal><IntroSection /></Reveal>
+      <Reveal><ServicesBento /></Reveal>
+      <Reveal><OriginNetwork /></Reveal>
+      <Reveal><WhyUs /></Reveal>
+      <Reveal><WhoWeServe /></Reveal>
+      <Reveal><ProcessSection /></Reveal>
+      <Reveal><ReviewsSlider /></Reveal>
+      <Reveal><BlogPreview /></Reveal>
+      <Reveal><QuoteBand /></Reveal>
     </>
   );
 }

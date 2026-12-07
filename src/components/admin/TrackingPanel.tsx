@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { toast } from "react-toastify";
 import { PackageSearch, Plus, Search, MapPin } from "lucide-react";
 import {
   addShipmentEvent,
@@ -57,10 +58,12 @@ export default function TrackingPanel() {
       setLookupId(tn);
       setNewTrackingNumber("");
       setSuccess(`Shipment ${tn} created.`);
+      toast.success(`Shipment ${tn} created.`);
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Failed to create shipment"
-      );
+      const msg =
+        err instanceof Error ? err.message : "Failed to create shipment";
+      setError(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
@@ -83,8 +86,11 @@ export default function TrackingPanel() {
       setEventLocation("");
       setEventDescription("");
       setSuccess(`Event added to ${shipment.trackingNumber}.`);
+      toast.success(`Event added to ${shipment.trackingNumber}.`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to add event");
+      const msg = err instanceof Error ? err.message : "Failed to add event";
+      setError(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
