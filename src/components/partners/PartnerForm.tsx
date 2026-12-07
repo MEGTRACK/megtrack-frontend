@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { toast } from "react-toastify";
 import { createPartner } from "@/lib/api";
 
 const RESPONSE_TIME = "1 business day";
@@ -60,12 +61,14 @@ export function PartnerForm() {
         dataFormat: get("pData"),
       });
       setSent(true);
+      toast.success("Partner enquiry submitted! We'll be in touch soon.");
     } catch (err) {
-      setServerError(
+      const msg =
         err instanceof Error
           ? err.message
-          : "Could not submit. Please try again.",
-      );
+          : "Could not submit. Please try again.";
+      setServerError(msg);
+      toast.error(msg);
     } finally {
       setSubmitting(false);
     }

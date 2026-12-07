@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { toast } from "react-toastify";
 import { services } from "@/lib/data/services";
 import { AU_STATES, SHIPMENT_TYPES, RESPONSE_TIME } from "@/lib/data/quote";
 import { createQuote } from "@/lib/api";
@@ -94,8 +95,11 @@ export function ShipmentQuoteForm({ initial = {} }: { initial?: Initial }) {
         services: svc,
       });
       setSent({ name });
+      toast.success("Quote request sent! We'll get back to you shortly.");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to send request.");
+      const msg = err instanceof Error ? err.message : "Failed to send request.";
+      setError(msg);
+      toast.error(msg);
     } finally {
       setSubmitting(false);
     }
