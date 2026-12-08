@@ -77,8 +77,8 @@ function HeaderContent({ pathname }: { pathname: string }) {
               width={330}
               height={36}
               priority
-              style={{ width: "auto", height: "36px" }}
-              className={`h-9 w-auto max-[600px]:h-[18px] ${
+              style={{ width: "auto" }}
+              className={`h-9 w-auto max-[600px]:h-[22px] ${
                 onDark ? "brightness-0 invert" : ""
               }`}
             />

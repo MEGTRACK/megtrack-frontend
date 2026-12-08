@@ -29,6 +29,7 @@
 html {
   scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
+  overflow-x: clip;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -52,6 +53,7 @@ html {
     line-height: 1.65;
     -webkit-font-smoothing: antialiased;
     font-family: var(--f-b);
+    overflow-x: clip;
   }
 
   * {
@@ -1200,6 +1202,9 @@ ol.route-steps span {
   .pcards {
     grid-template-columns: 1fr 1fr;
   }
+  .est {
+    grid-template-columns: 1fr;
+  }
 }
 @media (max-width: 640px) {
   .bento {
@@ -1210,6 +1215,21 @@ ol.route-steps span {
   }
   .wcard {
     grid-template-columns: 1fr;
+  }
+  .f2 {
+    grid-template-columns: 1fr;
+  }
+  .choice {
+    grid-template-columns: 1fr;
+  }
+  .pcards {
+    grid-template-columns: 1fr;
+  }
+  .card {
+    padding: 20px;
+  }
+  .steps-bar span {
+    font-size: 0.72rem;
   }
 }
 
@@ -1650,4 +1670,36 @@ ol.route-steps span {
 }
 .legal-content th {
   @apply bg-[#fcf9f9] font-bold text-[var(--jet)];
+}
+
+/* Scroll reveal animations */
+.reveal {
+  opacity: 0;
+  transition:
+    opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+.reveal-up {
+  transform: translateY(24px);
+}
+.reveal-left {
+  transform: translateX(-24px);
+}
+.reveal-right {
+  transform: translateX(24px);
+}
+.reveal.reveal-in {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .reveal-up,
+  .reveal-left,
+  .reveal-right {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
 }

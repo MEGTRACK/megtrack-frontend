@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { toast } from "react-toastify";
 import {
   Plus,
   Pencil,
@@ -82,7 +83,7 @@ function ImageField({
       }
       onChange(data.secure_url);
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Failed to upload image");
+      toast.error(err instanceof Error ? err.message : "Failed to upload image");
     } finally {
       setUploading(false);
     }

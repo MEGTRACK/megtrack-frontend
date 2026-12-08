@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Saira, Noto_Sans } from "next/font/google";
 import "./globals.css";
+import "react-toastify/dist/ReactToastify.css";
+import { ToastContainer } from "react-toastify";
 import { Header } from "../components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { MobileBar } from "@/components/layout/MobileBar";
@@ -62,6 +64,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <SiteChrome header={<Header />} footer={<Footer />} mobileBar={<MobileBar />}>
           {children}
         </SiteChrome>
+        <ToastContainer position="top-right" autoClose={3500} newestOnTop />
       </body>
     </html>
   );

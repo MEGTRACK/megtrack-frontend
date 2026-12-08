@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { toast } from "react-toastify";
 import { useRouter } from "next/navigation";
 import { Lock } from "lucide-react";
 import { adminLogin } from "@/lib/api";
@@ -20,11 +21,13 @@ export default function AdminLoginPage() {
       const res = await adminLogin(username.trim(), password);
       localStorage.setItem("megtrackAdminAuth", "true");
       localStorage.setItem("megtrackAdminUser", res.username || "admin");
+      toast.success("Signed in to admin panel.");
       router.replace("/admin");
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Invalid username or password."
-      );
+      const msg =
+        err instanceof Error ? err.message : "Invalid username or password.";
+      setError(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
