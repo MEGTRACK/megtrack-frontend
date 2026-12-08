@@ -21,6 +21,9 @@ export default function AdminLoginPage() {
       const res = await adminLogin(username.trim(), password);
       localStorage.setItem("megtrackAdminAuth", "true");
       localStorage.setItem("megtrackAdminUser", res.username || "admin");
+      if (res.token) {
+        localStorage.setItem("megtrackAdminToken", res.token);
+      }
       toast.success("Signed in to admin panel.");
       router.replace("/admin");
     } catch (err) {
