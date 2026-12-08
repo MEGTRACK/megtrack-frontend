@@ -292,11 +292,14 @@ export function deleteContact(id: string): Promise<{ ok: boolean }> {
 export function adminLogin(
   username: string,
   password: string,
-): Promise<{ ok: boolean; username: string }> {
-  return apiFetch<{ ok: boolean; username: string }>("/admin/login", {
-    method: "POST",
-    body: JSON.stringify({ username, password }),
-  });
+): Promise<{ ok: boolean; username: string; token?: string }> {
+  return apiFetch<{ ok: boolean; username: string; token?: string }>(
+    "/admin/login",
+    {
+      method: "POST",
+      body: JSON.stringify({ username, password }),
+    },
+  );
 }
 
 export function changeAdminPassword(
@@ -304,8 +307,13 @@ export function changeAdminPassword(
   newPassword: string,
   username = "admin",
 ): Promise<{ ok: boolean; message: string }> {
+  const token =
+    typeof window !== "undefined"
+      ? localStorage.getItem("megtrackAdminToken")
+      : null;
   return apiFetch<{ ok: boolean; message: string }>("/admin/change-password", {
     method: "POST",
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
     body: JSON.stringify({ username, currentPassword, newPassword }),
   });
 }
